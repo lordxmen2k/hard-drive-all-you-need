@@ -1,0 +1,17 @@
+loaded in 4s, 205185 held-out positions
+validity limits per order: [1.392, 1.165, 1.068, 1.027, 1.026]
+start: ppl 199.22 alpha [0.1751 0.0279 0.     0.     0.7969]
+sweep 1 order 1: scales [1.05 1.   1.   1.   1.  ] ppl 199.13
+sweep 1 order 2: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 1 order 3: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 1 order 4: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 1 order 5: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 1 done: ppl 198.45 alpha [0.0815 0.1312 0.     0.     0.7873] (23s)
+sweep 2 order 1: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 2 order 2: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 2 order 3: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 2 order 4: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 2 order 5: scales [1.05 1.1  1.   1.   1.  ] ppl 198.45
+sweep 2 done: ppl 198.45 alpha [0.0815 0.1312 0.     0.     0.7873] (59s)
+best ppl 198.45 scales [1.05, 1.1, 1.0, 1.0, 1.0] alpha [0.0815 0.1312 0.     0.     0.7873]
+EXIT=0

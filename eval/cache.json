@@ -1,0 +1,9 @@
+{
+ "L": 1000,
+ "lam": 0.2,
+ "dev_ppl": 163.44,
+ "dev_base": 199.22,
+ "valid_base": 193.44,
+ "valid_cache": 158.31,
+ "ram_kb": 3.9
+}

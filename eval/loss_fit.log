@@ -1,15 +1,15 @@
-tokenised 0.2s
+tokenised 0.3s
 vocabulary 20000 of 32655 types
-encoded 1846719 tokens in 1 sentences 0.9s
+encoded 1846719 tokens in 1 sentences 1.0s
 held out the last 205191 of 2051910 tokens for the loss
-dictionary written 1.1s
-sentences written 1.1s
-bonds k=1: 506069 keys 3.8s
-bonds k=2: 1209658 keys 6.1s
-bonds k=3: 1605376 keys 8.5s
-bonds k=4: 1752068 keys 11.0s
-bonds k=5: 1801465 keys 12.1s
-bonds written 5093169 keys 6874636 cells 14.0s
+dictionary written 1.2s
+sentences written 1.2s
+bonds k=1: 506069 keys 4.3s
+bonds k=2: 1209658 keys 6.7s
+bonds k=3: 1605376 keys 11.0s
+bonds k=4: 1752068 keys 13.4s
+bonds k=5: 1801465 keys 14.5s
+bonds written 5093169 keys (4663250 single inline, 429919 wide), 2211386 cells stored in the cell region 16.5s
 loss 0 nll 5.30433 ppl 201.21 alpha [0. 0. 0. 0. 1.]
 loss 1 nll 5.30032 ppl 200.40 step 0.5 alpha [0.0362 0.     0.     0.     0.9638]
 loss 2 nll 5.29777 ppl 199.89 step 0.75 alpha [0.0698 0.     0.     0.     0.9302]
@@ -91,7 +91,6 @@ loss 77 nll 5.29439 ppl 199.22 step 8e-11 alpha [0.1751 0.0279 0.     0.     0.7
 loss 78 nll 5.29439 ppl 199.22 step 6e-11 alpha [0.1751 0.0279 0.     0.     0.7969]
 loss 79 nll 5.29439 ppl 199.22 step 9e-11 alpha [0.1751 0.0279 0.     0.     0.7969]
 loss 80 nll 5.29439 ppl 199.22 step 6.7e-11 alpha [0.1751 0.0279 0.     0.     0.7969]
-the loss fit 205191 held-out tokens: ppl 201.21 -> 199.22, alpha [0.1751 0.0279 0.     0.     0.7969]
-wrote data/wt2_fit.lex: 367.8 MB in 23.4s
-model: data/wt2_fit.lex keys 5 sentences 1 tokens 1846719 loss {'split': 'held_out_tail', 'dev_tokens': 205191, 'iters': 80, 'nll0': 5.30433, 'nll': 5.29439, 'ppl0': 201.21, 'ppl': 199.22}
-EXIT=0
+the loss fit 205191 held-out tokens: ppl 201.21 -> 199.22 in 5.8s, alpha [0.1751 0.0279 0.     0.     0.7969]
+wrote data/wt2_fit.lex: 104.9 MB in 22.6s
+model: data/wt2_fit.lex keys 5 sentences 1 tokens 1846719 loss {'split': 'held_out_tail', 'dev_tokens': 205191, 'iters': 80, 'nll0': 5.30433, 'nll': 5.29439, 'ppl0': 201.21, 'ppl': 199.22, 'seconds': 5.8}

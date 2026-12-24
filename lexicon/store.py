@@ -18,6 +18,11 @@ ENTRY_FMT = "<Q" + "I" * FIELDS
 ENTRY_FMT_LEAF = "<" + "I" * FIELDS
 FIELD_NAMES = list("abcdefghijklm")
 ENTRY_DTYPE = np.dtype([("key", "<u8")] + [(c, "<u4") for c in FIELD_NAMES])
+# The narrow entry: a key with exactly one successor stores the successor inline
+# (word id and count); its smoothing statistics are functions of that one count.
+NARROW_U2 = np.dtype([("key", "<u8"), ("word", "<u2"), ("count", "<u2")])
+NARROW_U4 = np.dtype([("key", "<u8"), ("word", "<u4"), ("count", "<u4")])
+SINGLE = 0xFFFFFFFF             # the sentinel: the entry's successor is inline
 
 
 class Pager:
@@ -112,12 +117,12 @@ def make_entries(cols):
     return e
 
 
-def pack_leaf(chunk):
+def pack_leaf(chunk, dtype=ENTRY_DTYPE):
     b = bytearray(PAGE)
     b[0] = 0
     n = len(chunk)
     struct.pack_into("<H", b, 1, n)
-    b[3:3 + n * ENTRY] = chunk.tobytes()
+    b[3:3 + n * dtype.itemsize] = chunk.tobytes()
     return bytes(b)
 
 
@@ -132,17 +137,18 @@ def pack_node(children):
     return bytes(b)
 
 
-def build_btree(writer, entries):
-    """entries: numpy structured array (ENTRY_DTYPE), sorted by key.  Returns the root page."""
+def build_btree(writer, entries, dtype=ENTRY_DTYPE):
+    """entries: numpy structured array (dtype), sorted by key.  Returns the root page."""
     n = len(entries)
     if n == 0:
         raise ValueError("empty tree")
+    cap = (PAGE - 3) // dtype.itemsize
     pages = []
     base = writer.n_pages
     level = []
-    for i in range(0, n, LEAF_CAP):
-        chunk = entries[i:i + LEAF_CAP]
-        pages.append(pack_leaf(chunk))
+    for i in range(0, n, cap):
+        chunk = entries[i:i + cap]
+        pages.append(pack_leaf(chunk, dtype))
         level.append((int(chunk["key"][0]), base + len(pages) - 1))
     while len(level) > 1:
         new = []
@@ -155,8 +161,17 @@ def build_btree(writer, entries):
     return level[0][1]
 
 
-def btree_get(pager, root, key):
-    """Return the 13 fields of key, or None."""
+def _leaf_fmt(dtype):
+    if dtype is ENTRY_DTYPE or dtype == ENTRY_DTYPE:
+        return ENTRY_FMT_LEAF
+    rest = [f[1] for f in dtype.descr[1:]]
+    return "<" + "".join({"<u2": "H", "<u4": "I"}[r] for r in rest)
+
+
+def btree_get(pager, root, key, dtype=ENTRY_DTYPE):
+    """Return the fields of key as a tuple, or None."""
+    esz = dtype.itemsize
+    fmt = _leaf_fmt(dtype)
     p = root
     while True:
         b = pager.page(p)
@@ -166,9 +181,9 @@ def btree_get(pager, root, key):
             lo, hi = 0, n - 1
             while lo <= hi:
                 mid = (lo + hi) // 2
-                k = struct.unpack_from("<Q", b, 3 + mid * ENTRY)[0]
+                k = struct.unpack_from("<Q", b, 3 + mid * esz)[0]
                 if k == key:
-                    return struct.unpack_from(ENTRY_FMT_LEAF, b, 3 + mid * ENTRY + 8)
+                    return struct.unpack_from(fmt, b, 3 + mid * esz + 8)
                 if k < key:
                     lo = mid + 1
                 else:
@@ -205,15 +220,15 @@ def walk_leaves(pager, root):
     return out
 
 
-def read_entries(pager, root):
+def read_entries(pager, root, dtype=ENTRY_DTYPE):
     """All leaf entries of a B-tree, in key order (the bulk-load path)."""
     leaves = walk_leaves(pager, root)
     parts = []
     for pno, b in leaves:
         n = struct.unpack_from("<H", b, 1)[0]
-        parts.append(np.frombuffer(b, dtype=ENTRY_DTYPE, count=n, offset=3))
+        parts.append(np.frombuffer(b, dtype=dtype, count=n, offset=3))
     if not parts:
-        return np.zeros(0, dtype=ENTRY_DTYPE)
+        return np.zeros(0, dtype=dtype)
     return np.concatenate(parts)
 
 

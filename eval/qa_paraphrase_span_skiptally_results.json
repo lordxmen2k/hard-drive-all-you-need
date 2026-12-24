@@ -1,0 +1,58 @@
+{
+ "what": {
+  "exact": 37,
+  "abstained": 0,
+  "wrong": 0,
+  "n": 37,
+  "template": "What is the capital of {C}?"
+ },
+ "which city": {
+  "exact": 37,
+  "abstained": 0,
+  "wrong": 0,
+  "n": 37,
+  "template": "Which city is the capital of {C}?"
+ },
+ "name": {
+  "exact": 18,
+  "abstained": 1,
+  "wrong": 18,
+  "n": 37,
+  "template": "Name the capital of {C}."
+ },
+ "is-apos": {
+  "exact": 1,
+  "abstained": 36,
+  "wrong": 0,
+  "n": 37,
+  "template": "{C}'s capital is what?"
+ },
+ "what-pos": {
+  "exact": 3,
+  "abstained": 32,
+  "wrong": 2,
+  "n": 37,
+  "template": "What is {C}'s capital?"
+ },
+ "which-pos": {
+  "exact": 0,
+  "abstained": 36,
+  "wrong": 1,
+  "n": 37,
+  "template": "Which city is {C}'s capital?"
+ },
+ "capital-of": {
+  "exact": 30,
+  "abstained": 6,
+  "wrong": 1,
+  "n": 37,
+  "template": "What is the capital city of {C}?"
+ },
+ "bare": {
+  "exact": 2,
+  "abstained": 22,
+  "wrong": 13,
+  "n": 37,
+  "template": "The capital of {C} is?"
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "1": 337.7,
+ "2": 248.4,
+ "3": 236.5,
+ "4": 234.4,
+ "5": 233.1,
+ "reads_per_word_cold": {
+  "mean": 10.6,
+  "p50": 10.0,
+  "max": 40
+ },
+ "file_mb": 112.7,
+ "train_tokens": 2051910,
+ "bytes_per_token": 54.94,
+ "keys": 5610041,
+ "cells": 7220721,
+ "V": 20000,
+ "single_keys": 5134984,
+ "stored_cells": 2085737,
+ "K": 5,
+ "build_seconds": 17.3,
+ "cap": 64
+}

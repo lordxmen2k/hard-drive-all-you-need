@@ -14,7 +14,7 @@ import numpy as np
 
 from . import bond as B
 from .store import (PAGE, Pager, Writer, build_btree, btree_get, walk_leaves, make_entries, tree_depth,
-                    read_entries)
+                    read_entries, NARROW_U2, NARROW_U4, SINGLE)
 from .text import tokenize_stream, tokenize_sentence, normalise
 
 MAGIC = "LEXX1"
@@ -117,6 +117,9 @@ class Lexicon:
         self._trie = None
         self._p0 = None
         self._word_cache = {}
+        # the second bond tree: keys with one successor, the successor inline
+        self.single_root = h.get("bond_single_root")
+        self.single_dtype = NARROW_U2 if h.get("single_dtype") == "u2" else NARROW_U4
         # the model's function words: the 100 most frequent words of its corpus, or a quarter
         # of the vocabulary when the vocabulary is smaller than that
         self.func_cut = min(FUNC_CUT, max(1, self.V // 4))
@@ -191,7 +194,17 @@ class Lexicon:
 
     # ---- bonds --------------------------------------------------------------------
     def bond_entry(self, key):
-        return btree_get(self.pager, self.h["bond_root"], int(key))
+        """The fields of a bond: its cell statistic, or a single successor inline."""
+        e = btree_get(self.pager, self.h["bond_root"], int(key))
+        if e is not None:
+            return e
+        if self.single_root is not None:
+            r = btree_get(self.pager, self.single_root, int(key), dtype=self.single_dtype)
+            if r is not None:
+                word, count = int(r[0]), int(r[1])
+                return (SINGLE, word, count, int(count == 1), int(count == 2),
+                        int(count >= 3), 0, 0, 0, 0, 0, 0, 0)
+        return None
 
     def bond_cells(self, off, n):
         if n == 0:
@@ -232,7 +245,11 @@ class Lexicon:
             if e is not None and e[2] != 0:
                 a, ncell, tot, n1, n2, n3plus, ev1, ev2, ev3, ev_c3 = e[:10]
                 D1, D2, D3 = self.h["D"][k - 1]
-                w, c = self.bond_cells(a, ncell)
+                if a == SINGLE:
+                    w = np.array([ncell], dtype=np.int32)
+                    c = np.array([tot], dtype=np.int64)
+                else:
+                    w, c = self.bond_cells(a, ncell)
                 D = np.where(c == 1, D1, np.where(c == 2, D2, D3))
                 ev_mass = ev1 * (1 - D1) + ev2 * (2 - D2) + ev3 * (-D3) + ev_c3
                 gamma = (D1 * n1 + D2 * n2 + D3 * n3plus + ev_mass) / tot
@@ -457,6 +474,67 @@ def _encode(sents, stoi, V):
     return codes, starts, lens
 
 
+def bond_arrays(model):
+    """The whole bond table in memory: both kinds of entry, merged in key order.
+
+    Returns keys (sorted), the per-key statistics, and the cells as a sorted
+    coordinate array (key index << 32 | word) with their counts.
+    """
+    h = model.h
+    P = model.pager
+    ent = read_entries(P, h["bond_root"])
+    raw = P.span(h["bcells_off"] * PAGE, int(h["n_bcells"]) * 8)
+    cell = np.frombuffer(raw, dtype=np.uint32)
+    cw = cell[0::2].astype(np.int64)
+    cc = cell[1::2].astype(np.int64)
+    wk = ent["key"].astype(np.uint64)
+    wn = ent["b"].astype(np.int64)
+    wtot = ent["c"].astype(np.int64)
+    wn1 = ent["d"].astype(np.int64)
+    wn2 = ent["e"].astype(np.int64)
+    wn3 = ent["f"].astype(np.int64)
+    we1 = ent["g"].astype(np.int64)
+    we2 = ent["h"].astype(np.int64)
+    we3 = ent["i"].astype(np.int64)
+    wec = ent["j"].astype(np.int64)
+    if h.get("bond_single_root") is None:
+        keys = wk
+        ncs, tot, n1, n2, n3p = wn, wtot, wn1, wn2, wn3
+        ev1, ev2, ev3, evc = we1, we2, we3, wec
+        coord = np.repeat(np.arange(len(wk), dtype=np.int64), wn) * (1 << 32) + cw
+        cvals = cc
+    else:
+        dt = NARROW_U2 if h.get("single_dtype") == "u2" else NARROW_U4
+        s = read_entries(P, h["bond_single_root"], dtype=dt)
+        sk = s["key"].astype(np.uint64)
+        sw = s["word"].astype(np.int64)
+        sc = s["count"].astype(np.int64)
+        nw, ns = len(wk), len(sk)
+        allk = np.concatenate([wk, sk])
+        order = np.argsort(allk, kind="stable")
+        mpos = np.empty(len(order), dtype=np.int64)
+        mpos[order] = np.arange(len(order))
+        keys = allk[order]
+        ncs = np.concatenate([wn, np.ones(ns, dtype=np.int64)])[order]
+        tot = np.concatenate([wtot, sc])[order]
+        n1 = np.concatenate([wn1, (sc == 1).astype(np.int64)])[order]
+        n2 = np.concatenate([wn2, (sc == 2).astype(np.int64)])[order]
+        n3p = np.concatenate([wn3, (sc >= 3).astype(np.int64)])[order]
+        z = np.zeros(ns, dtype=np.int64)
+        ev1 = np.concatenate([we1, z])[order]
+        ev2 = np.concatenate([we2, z])[order]
+        ev3 = np.concatenate([we3, z])[order]
+        evc = np.concatenate([wec, z])[order]
+        coord = np.concatenate([np.repeat(mpos[:nw], wn) * (1 << 32) + cw,
+                                mpos[nw:] * (1 << 32) + sw])
+        cvals = np.concatenate([cc, sc])
+        prm = np.argsort(coord, kind="stable")
+        coord = coord[prm]
+        cvals = cvals[prm]
+    return dict(keys=keys, ncs=ncs, tot=tot, n1=n1, n2=n2, n3p=n3p,
+                ev1=ev1, ev2=ev2, ev3=ev3, evc=evc, coord=coord, cvals=cvals)
+
+
 def rung_probs(model, va):
     """The ladder decoded at every order: K x L probabilities of the realised word.
 
@@ -464,23 +542,18 @@ def rung_probs(model, va):
     """
     h = model.h
     K = h["K"]
-    ent = read_entries(model.pager, h["bond_root"])
-    U = ent["key"].astype(np.uint64)
-    nc = ent["b"].astype(np.int64)
-    tot = ent["c"].astype(np.float64)
-    n1 = ent["d"].astype(np.float64)
-    n2 = ent["e"].astype(np.float64)
-    n3p = ent["f"].astype(np.float64)
-    ev1 = ent["g"].astype(np.float64)
-    ev2 = ent["h"].astype(np.float64)
-    ev3 = ent["i"].astype(np.float64)
-    evc = ent["j"].astype(np.float64)
-    raw = model.pager.span(h["bcells_off"] * PAGE, int(h["n_bcells"]) * 8)
-    cells = np.frombuffer(raw, dtype=np.uint32)
-    cw = cells[0::2].astype(np.int64)
-    cc = cells[1::2].astype(np.float64)
-    kidx = np.repeat(np.arange(len(U), dtype=np.int64), nc)
-    coord = kidx * (1 << 32) + cw
+    A = bond_arrays(model)
+    U = A["keys"]
+    tot = A["tot"].astype(np.float64)
+    n1 = A["n1"].astype(np.float64)
+    n2 = A["n2"].astype(np.float64)
+    n3p = A["n3p"].astype(np.float64)
+    ev1 = A["ev1"].astype(np.float64)
+    ev2 = A["ev2"].astype(np.float64)
+    ev3 = A["ev3"].astype(np.float64)
+    evc = A["evc"].astype(np.float64)
+    coord = A["coord"]
+    cc = A["cvals"].astype(np.float64)
     P0 = model.p0()
     L = len(va) - 1 - K
     tgt = va[K + 1:K + 1 + L]
@@ -772,12 +845,38 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
             i=np.concatenate([t["ev3"] for t in tabs])[gorder].astype(np.uint32),
             j=np.concatenate([t["ev4"] for t in tabs])[gorder].astype(np.uint32),
             k=np.concatenate([t["kind"] for t in tabs])[gorder].astype(np.uint32)))
-        cells = np.empty(2 * len(cw), dtype=np.uint32)
-        cells[0::2] = cw
-        cells[1::2] = cc
+        # a key with one successor and no evicted mass keeps the successor inline
+        first_c = cc[offs.astype(np.int64)]
+        single = ((ncs == 1) & (ent["g"] == 0) & (ent["h"] == 0) & (ent["i"] == 0)
+                  & (ent["j"] == 0) & (first_c < 65535))
+        nd = NARROW_U2 if V + 20 < 65535 else NARROW_U4
+        sidx = np.flatnonzero(single)
+        narr = np.zeros(len(sidx), dtype=nd)
+        narr["key"] = ent["key"][sidx]
+        narr["word"] = cw[offs[sidx].astype(np.int64)]
+        narr["count"] = first_c[sidx]
+        # the wide tree keeps the keys with several successors (and any with evicted mass)
+        wmask = ~single
+        owner = np.repeat(np.arange(len(ent), dtype=np.int64), ncs)
+        keepc = wmask[owner]
+        cw2 = cw[keepc]
+        cc2 = cc[keepc]
+        entw = ent[wmask].copy()
+        ncw = entw["b"].astype(np.int64)
+        entw["a"] = np.r_[0, np.cumsum(ncw)[:-1]].astype(np.uint32)
+        cells = np.empty(2 * len(cw2), dtype=np.uint32)
+        cells[0::2] = cw2
+        cells[1::2] = cc2
         h["bcells_off"] = w.region(cells.tobytes())
-        h["bond_root"] = build_btree(w, ent)
-        h["n_bcells"] = int(len(cw))
+        if len(entw):
+            h["bond_root"] = build_btree(w, entw)
+        else:
+            h["bond_root"] = build_btree(w, make_entries(dict(key=np.array([0], dtype=np.uint64))))
+        h["n_bcells"] = int(len(cw2))
+        h["n_single"] = int(len(narr))
+        if len(narr):
+            h["bond_single_root"] = build_btree(w, narr, dtype=nd)
+            h["single_dtype"] = "u2" if nd is NARROW_U2 else "u4"
         h["K"] = K
         h["orders"] = order
         h["D"] = []
@@ -786,11 +885,13 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
             D = _discounts(dict(n1=np.float64(g["n1"]), n2=np.float64(g["n2"]),
                                 n3=np.float64(g["n3"]), n4=np.float64(g["n4"])))
             h["D"].append([round(float(D[0]), 6), round(float(D[1]), 6), round(float(D[2]), 6)])
-        log("bonds written %d keys %d cells %.1fs" % (len(ent), len(cw), time.time() - t0))
+        log("bonds written %d keys (%d single inline, %d wide), %d cells stored in the cell region %.1fs"
+            % (len(ent), len(narr), len(entw), len(cw2), time.time() - t0))
     else:
         h["bcells_off"] = w.region(b"\0" * PAGE)
         h["bond_root"] = build_btree(w, make_entries(dict(key=np.array([0], dtype=np.uint64))))
         h["n_bcells"] = 0
+        h["n_single"] = 0
         h["K"] = 0
 
     h["n_pages"] = w.n_pages

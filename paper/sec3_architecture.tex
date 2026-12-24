@@ -143,6 +143,16 @@ below reset the counter and empty the cache before each query. The pager does no
 know what a page contains, and every access in the model goes through it, which is
 why a page-read count is a property of the data structure and not of a device.
 
+The compact layout adds one more leaf format to the same tree builder. A bond key
+with a single successor and no evicted mass is not stored in the 60-byte wide entry:
+it goes to a second B-tree in a narrow entry --- the same 8-byte key, a 2-byte word
+id and a 2-byte count, 12 bytes, 341 entries to a leaf --- and the wide tree keeps
+only the keys with two or more successors or with evicted mass. The ladder's rung
+for such a key is unchanged, because one cell of total count $c$ is exactly what the
+wide entry held; the lookup simply looks in the wide tree first and the narrow tree
+second. Section~\ref{sec:compact} measures what this does to the file and to the
+page reads.
+
 Sentences and postings serve the query decoder. A sentence is stored once in a
 token array (2-byte ids when $V+20<65\,535$, 4-byte ids otherwise) and addressed
 by a B-tree entry giving its start and length. A posting is the sorted list of

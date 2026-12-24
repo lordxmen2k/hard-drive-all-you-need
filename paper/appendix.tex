@@ -7,8 +7,8 @@
 Everything in this paper is produced by the following commands from the repository
 root, with Python 3.11, NumPy 2.4.6, SciPy 1.17.1 and Matplotlib; no GPU, no deep
 learning framework, a CPU-only sandbox with two Intel Xeon Platinum virtual cores
-and 5\,GB of RAM. Table~\ref{tab:commands} lists the fetch, the three builds, a question and the
-six measuring programs. The two long URLs are kept in shell variables so that the
+and 5\,GB of RAM. Table~\ref{tab:commands} lists the fetch, the builds, a question and the
+measuring programs. The two long URLs are kept in shell variables so that the
 listing fits the page width without changing a single fetch.
 
 \begin{table*}[!t]
@@ -30,7 +30,15 @@ python3 tools/parse_simplewiki.py
 # ---- the ladder model (orders 1-5, V=20k, cap 100000)
 python3 -m lexicon.train --corpus data/wt2_train.txt \
   --out data/wt2.lex --mode stream --vocab 20000 \
-  --orders 1,2,3,4,5 --cap 100000
+  --orders 1,2,3,4,5 --cap 100000 --no-sentences --no-postings
+# ---- the cap sweep and the 33k vocabulary
+for c in 1024 256 64; do python3 -m lexicon.train \
+  --corpus data/wt2_train.txt --out data/wt2_c$c.lex --mode stream \
+  --vocab 20000 --orders 1,2,3,4,5 --cap $c \
+  --no-sentences --no-postings; done
+python3 -m lexicon.train --corpus data/wt2_train.txt \
+  --out data/wt2_v33.lex --mode stream --vocab 33000 \
+  --orders 1,2,3,4,5 --cap 100000 --no-sentences --no-postings
 # ---- hold out a tenth and fit the mixing weights (the loss of Eq. 8)
 python3 -m lexicon.train --corpus data/wt2_train.txt \
   --out data/wt2_fit.lex --mode stream --vocab 20000 \
@@ -57,6 +65,12 @@ python3 tools/eval_wt2.py data/wt2.lex
 python3 tools/eval_wt2.py data/wt2_bigram.lex
 python3 tools/eval_qa.py
 python3 tools/eval_btree.py
+python3 tools/eval_cache.py data/wt2_fit.lex data/wt2_dev10.txt \
+  data/wt2.lex data/wt2_valid.txt
+python3 tools/eval_qa_paraphrase.py data/wiki.lex
+python3 prototype/ask_span.py data/wiki.lex --paraphrase
+python3 prototype/scales_fit.py data/wt2_fit.lex data/wt2_dev10.txt
+python3 tools/vocab_stats.py
 python3 tools/make_figures.py
 python3 -m pytest tests/test_lexicon.py -q
 \end{verbatim}
@@ -80,10 +94,15 @@ reproducibility, not hidden.
 
 Table~\ref{tab:layout} is computed from the header page of the two files: the size
 of each region is the distance between its start page and the next region's, in
-4\,KiB pages (decimal megabytes). The bond B-tree dominates the WikiText-2 file
-because 5.61 million 60-byte entries at 68 per page is 82\,501 leaves and two
-levels above them; the Wikipedia file is dominated by its sentences, which are kept
-once and read by id.
+4\,KiB pages (decimal megabytes). The bond data of the WikiText-2 file is three
+regions: the $2\,455\,308$ cells of the keys with two or more successors (19.64\,MB),
+the wide B-tree of those $475\,057$ keys (7\,009 pages, 28.71\,MB), and the narrow
+B-tree of the $5\,134\,984$ single-successor keys stored inline at 12 bytes each, 341
+to a leaf (15\,105 pages, 61.87\,MB). The single B-tree is the largest region. The
+all-wide layout of the first build held all $5\,610\,041$ keys as 60-byte entries at
+68 per page --- 82\,744 pages, 338.91\,MB, and the file 405.1\,MB --- for the same
+probabilities. The Wikipedia file is dominated by its sentences, which are kept once
+and read by id.
 
 \begin{table}[!htbp]
 \centering
@@ -91,7 +110,8 @@ once and read by id.
 \caption{The two model files, region by region, read from their header pages.
 ``Dictionary'' is word strings + offsets + trie; the B-tree rows are the pages
 of the tree itself; bond cells are 8 bytes each (word id, count), posting cells 4
-bytes each. Totals are the file on disk.}
+bytes each; the single B-tree holds the 12-byte inline entries (key, word, count),
+341 to a leaf. Totals are the file on disk.}
 \label{tab:layout}
 \setlength{\tabcolsep}{1.4pt}
 \footnotesize
@@ -107,10 +127,11 @@ Sentence B-tree & 1 & 0.00 & 16\,510 & 67.62 \\
 Posting cells & 1 & 0.00 & 9\,674 & 39.62 \\
 Posting B-tree & 1 & 0.00 & 1\,182 & 4.84 \\
 Backing $p_0$ & 20 & 0.08 & 79 & 0.32 \\
-Bond cells & 14\,825 & 60.72 & 1\,823 & 7.47 \\
-Bond B-tree & 82\,744 & 338.91 & 1\,182 & 4.84 \\
+Bond cells & 4\,796 & 19.64 & 1\,823 & 7.47 \\
+Bond B-tree (wide) & 7\,009 & 28.71 & 1\,182 & 4.84 \\
+Single B-tree (inline) & 15\,105 & 61.87 & 1 & 0.00 \\
 \midrule
-File total & 98\,905 & 405.1 & 45\,088 & 184.7 \\
+File total & 28\,246 & 115.7 & 45\,088 & 184.7 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -166,10 +187,11 @@ ID & Result & File \\
 \midrule
 E1 & WT2 word-level ppl, $V=20$k: raw bigram 237.5; ladder $K=1$ 271.3, 2 205.9, 3
 197.5, 4 195.9, 5 194.8 & \code{eval/wt2\_results.json}, \code{...bigram...} \\
-E2 & WT2 model: 405.1\,MB, 5\,610\,041 keys, 7\,590\,292 cells, 197.4 bytes/token,
-build 15.9\,s & \code{eval/wt2\_results.json} \\
-E3 & cold-cache page reads per predicted word: mean 14.4, median 12, max 41 (400
-positions) & \code{eval/wt2\_results.json} \\
+E2 & WT2 compact: 115.7\,MB, 5\,610\,041 keys (5\,134\,984 inline, 475\,057 wide),
+2\,455\,308 cells, 56.4 B/token, 16.4\,s; all-wide 405.1\,MB, same ppl &
+\code{eval/wt2\_results.json} \\
+E3 & cold-cache page reads per predicted word: mean 14.8, median 13, max 40 (400
+positions); all-wide 14.4, narrow-first probe 17.1 & \code{eval/wt2\_results.json} \\
 E4 & Simple Wikipedia lead corpus: 1\,119\,239 sentences, 13\,742\,136 tokens, 80\,000
 words of 311\,075 types, built in 31.5\,s & \code{eval/wiki\_build.log} \\
 E5 & read-out on 37 capital questions, plain corpus: 37/37 exact; mean 51.7 page
@@ -195,9 +217,20 @@ E13 & $V=50$k model (149.9\,MB, build 30.2\,s): 36/37, Botswana abstains; Gaboro
 is type rank 50\,631 of the corpus & \code{eval/wiki50k\_qa.log}, \code{eval/wiki50k\_build.log} \\
 E14 & ruled head-word association table: 20\,971\,390 rows, 9\,630\,521 keys,
 19\,076\,233 cells, 17/37 capitals, abstains on Zorgland; worse than the read-out & \code{eval/\_assoc\_heads.log} \\
-E15 & the loss of Eq.~\eqref{eq:loss}: one split dev 201.21 $\rightarrow$ 199.22 and
-valid 201.3 $\rightarrow$ 199.9; ten-fold cross-fit mean dev 195.45 $\rightarrow$
-193.88, weights in \code{wt2.lex}, valid 194.8 $\rightarrow$ 193.4 & \code{eval/loss\_cv.json} \\
+E15 & loss of Eq.~\eqref{eq:loss}: dev 201.21 $\rightarrow$ 199.22, valid 201.3
+$\rightarrow$ 199.9; ten-fold dev 195.45 $\rightarrow$ 193.88, valid 194.8
+$\rightarrow$ 193.4, weights in \code{wt2.lex} & \code{eval/loss\_cv.json} \\
+E16 & word cache $L=1000$, $\lambda=0.20$: dev 199.22 $\rightarrow$ 163.44, valid
+193.44 $\rightarrow$ 158.31, 3.9\,KB, file unchanged & \code{eval/cache.json} \\
+E17 & cap 1\,024, 256, 64: ppl 201.3, 212.6, 233.1; MB 114.9, 114.0, 112.7;
+reads 13.7, 12.7, 10.6 & \code{eval/wt2\_c*\_results.json} \\
+E18 & $V=33$k: 119.0\,MB, ppl 248.8 (194.8 at 20k), unknown 2.15\% $\rightarrow$
+0.02\% & \code{eval/wt2\_v33\_results.json} \\
+E19 & discount scales: 136.64 unconstrained is invalid ($D_1s=1.71$); constrained
+198.45 from 199.22; not shipped & \code{eval/scales.json} \\
+E20 & eight phrasings (Table~\ref{tab:paraphrase}); the variant that continues past
+an empty tally (name 18 wrong, bare 13 wrong) rejected &
+\code{eval/qa\_paraphrase*.json} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -205,6 +238,7 @@ valid 201.3 $\rightarrow$ 199.9; ten-fold cross-fit mean dev 195.45 $\rightarrow
 \section{The Thirty-Seven Questions}
 \label{app:questions}
 
+{\setlength{\emergencystretch}{3em}%
 The 37 capital pairs of the evaluation, asked as ``What is the capital of
 \emph{Country}?'' against the plain corpus: Afghanistan--Kabul,
 Algeria--Algiers, Australia--Canberra, Bahrain--Manama, Bangladesh--Dhaka,
@@ -215,7 +249,7 @@ Japan--Tokyo, Jordan--Amman, Kenya--Nairobi, Lebanon--Beirut, Lithuania--Vilnius
 Mali--Bamako, Malta--Valletta, Mozambique--Maputo, Nepal--Kathmandu, Norway--Oslo,
 Senegal--Dakar, Slovakia--Bratislava, Slovenia--Ljubljana, Sweden--Stockholm,
 Uganda--Kampala, Venezuela--Caracas, Zambia--Lusaka, Zimbabwe--Harare. The pairs are
-in \code{eval/qa\_capital.json}.
+in \code{eval/qa\_capital.json}.}
 
 \section{Attempts That Were Abandoned}
 \label{app:attempts}

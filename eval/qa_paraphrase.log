@@ -1,0 +1,13 @@
+what         exact 37  abstain  0  wrong  0   of 37   What is the capital of {C}?
+which city   exact  0  abstain 37  wrong  0   of 37   Which city is the capital of {C}?
+name         exact 18  abstain 17  wrong  2   of 37   Name the capital of {C}.
+      wrong: ('Name the capital of Denmark.', 'near', 'copenhagen')
+      wrong: ('Name the capital of Egypt.', 'historically', 'cairo')
+is-apos      exact  1  abstain 36  wrong  0   of 37   {C}'s capital is what?
+what-pos     exact  0  abstain 36  wrong  1   of 37   What is {C}'s capital?
+      wrong: ("What is Australia's capital?", 'australia', 'canberra')
+which-pos    exact  0  abstain 37  wrong  0   of 37   Which city is {C}'s capital?
+capital-of   exact 27  abstain  9  wrong  1   of 37   What is the capital city of {C}?
+      wrong: ('What is the capital city of Greece?', 'larissa', 'athens')
+bare         exact  0  abstain 37  wrong  0   of 37   The capital of {C} is?
+EXIT=0

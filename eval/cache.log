@@ -1,0 +1,19 @@
+dev 205185 tokens, ladder ppl 199.22 (5s)
+  dev L=  250 lam=0.02 ppl 177.27
+  dev L=  250 lam=0.05 ppl 170.00
+  dev L=  250 lam=0.10 ppl 165.64
+  dev L=  250 lam=0.20 ppl 165.53
+  dev L=  250 lam=0.30 ppl 170.81
+  dev L= 1000 lam=0.02 ppl 179.57
+  dev L= 1000 lam=0.05 ppl 171.50
+  dev L= 1000 lam=0.10 ppl 165.83
+  dev L= 1000 lam=0.20 ppl 163.44
+  dev L= 1000 lam=0.30 ppl 166.48
+  dev L= 4000 lam=0.02 ppl 184.97
+  dev L= 4000 lam=0.05 ppl 178.01
+  dev L= 4000 lam=0.10 ppl 172.78
+  dev L= 4000 lam=0.20 ppl 170.31
+  dev L= 4000 lam=0.30 ppl 172.94
+chosen on dev: L=1000 lam=0.20 dev ppl 163.44 (from 199.22)
+valid: ladder 193.44 -> with the cache 158.31 (L=1000 lam=0.20)
+wrote eval/cache.json in 10s

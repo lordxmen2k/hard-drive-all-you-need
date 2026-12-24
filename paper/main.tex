@@ -63,22 +63,27 @@ list of the words that follow it, a posting list from each word to the sentences
 that contain it, and one B-tree that indexes all of it. Words are decoded by a
 modified Kneser--Ney ladder over the rungs of the bond table; a question is
 answered by fitting its remaining tokens as a frame onto the model's own
-sentences and reading out the word in the hole. Trained on WikiText-2 in 15.9\,s
-on two CPU cores, the model file is 405.1\,MB and reaches 194.8 word-level
+sentences and reading out the word in the hole. Trained on WikiText-2 in 16.4\,s
+on two CPU cores, the model file is 115.7\,MB and reaches 194.8 word-level
 perplexity at a 20\,000-word vocabulary (a raw bigram over the same data: 237.5),
 or 193.4 with the one parameter set it learns: five mixing weights over the rungs of
 the ladder, fitted by gradient descent on the cross-entropy of a held-out tenth of
-the corpus; the ladder costs 14.4 page reads per predicted word on a cold cache. A 184.7\,MB
+the corpus; the ladder costs 14.8 page reads per predicted word on a cold cache, and
+a four-kilobyte word cache in the decoder takes the same validation set to 158.3
+with the file unchanged. A 184.7\,MB
 model of Simple Wikipedia answers 37 of 37 capital questions from the plain
 corpus, with no question lines in the training text and no template in the code,
-in 0.046\,s and 51.7 page reads per question. We also report what fails: a
+in 0.046\,s and 51.7 page reads per question; asked in eight phrasings of the same
+question, a relaxed read-out that also allows a two-token phrase as the hole holds
+37 of 37 in the corpus's phrasing and reaches 36 of 37 when only the interrogative
+phrase changes. We also report what fails: a
 question outside the corpus's frame family is answered wrongly with confidence
 1.00; the ladder alone answers no held-out question of a family seen verbatim in
 its training text (0/8); and a Hilbert-space reading of the same counts is the
 table's low-rank shadow, not a decoder (58\,080 perplexity Born-only, 348.2 for a
 trained rank-64 geometry, against 194.8 for the table). The title is a wager
 about price and simplicity, not a claim of quality: at the storage prices of
-24 December 2026 the WikiText-2 model costs 1.5 cents on a hard drive. We state
+24 December 2026 the WikiText-2 model costs 0.4 cents on a hard drive. We state
 the energy counter-case against that wager and leave it standing.
 \end{minipage}
 \end{center}
@@ -103,7 +108,7 @@ paragraphs of the Simple English Wikipedia dump, written by Wikimedia contributo
 under CC BY-SA. The measurements were taken on a CPU-only sandbox with NumPy,
 SciPy and Matplotlib; no GPU and no deep-learning framework were used. No external
 funding. Everything in the repository, including this paper's source and the code
-that produces every number quoted here, is under Apache-2.0. Seven answers in this
+that produces every number quoted here, is under Apache-2.0. Several answers in this
 paper are negative results about the authors' own design and are reported because
 they bound what the design can be claimed to be.
 

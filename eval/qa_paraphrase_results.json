@@ -1,0 +1,89 @@
+{
+ "what": {
+  "exact": 37,
+  "abstained": 0,
+  "wrong": 0,
+  "n": 37,
+  "template": "What is the capital of {C}?",
+  "wrong_examples": []
+ },
+ "which city": {
+  "exact": 0,
+  "abstained": 37,
+  "wrong": 0,
+  "n": 37,
+  "template": "Which city is the capital of {C}?",
+  "wrong_examples": []
+ },
+ "name": {
+  "exact": 18,
+  "abstained": 17,
+  "wrong": 2,
+  "n": 37,
+  "template": "Name the capital of {C}.",
+  "wrong_examples": [
+   [
+    "Name the capital of Denmark.",
+    "near",
+    "copenhagen"
+   ],
+   [
+    "Name the capital of Egypt.",
+    "historically",
+    "cairo"
+   ]
+  ]
+ },
+ "is-apos": {
+  "exact": 1,
+  "abstained": 36,
+  "wrong": 0,
+  "n": 37,
+  "template": "{C}'s capital is what?",
+  "wrong_examples": []
+ },
+ "what-pos": {
+  "exact": 0,
+  "abstained": 36,
+  "wrong": 1,
+  "n": 37,
+  "template": "What is {C}'s capital?",
+  "wrong_examples": [
+   [
+    "What is Australia's capital?",
+    "australia",
+    "canberra"
+   ]
+  ]
+ },
+ "which-pos": {
+  "exact": 0,
+  "abstained": 37,
+  "wrong": 0,
+  "n": 37,
+  "template": "Which city is {C}'s capital?",
+  "wrong_examples": []
+ },
+ "capital-of": {
+  "exact": 27,
+  "abstained": 9,
+  "wrong": 1,
+  "n": 37,
+  "template": "What is the capital city of {C}?",
+  "wrong_examples": [
+   [
+    "What is the capital city of Greece?",
+    "larissa",
+    "athens"
+   ]
+  ]
+ },
+ "bare": {
+  "exact": 0,
+  "abstained": 37,
+  "wrong": 0,
+  "n": 37,
+  "template": "The capital of {C} is?",
+  "wrong_examples": []
+ }
+}

@@ -97,8 +97,8 @@ def expected_numbers():
     prices = json.load(open(ev / "prices.json"))["usd_per_tb"]
     for k, v in prices.items():
         need.append(("%.2f" % v, "price %s" % k))
-    need.append(("%.4f" % (405.1e-6 * prices["hdd_3_5_internal"]), "WT2 model on HDD, $"))
-    need.append(("%.4f" % (405.1e-6 * prices["ssd_nvme"]), "WT2 model on NVMe, $"))
+    need.append(("%.4f" % (wt2["file_mb"] * 1e-6 * prices["hdd_3_5_internal"]), "WT2 model on HDD, $"))
+    need.append(("%.4f" % (wt2["file_mb"] * 1e-6 * prices["ssd_nvme"]), "WT2 model on NVMe, $"))
     # geometry log lines
     geo = open(ev / "geometry_sphere.log").read()
     for tag in ["bigram ppl", "born-only ppl", "lam=0.30", "lam=0.50", "lam=0.70",
@@ -145,6 +145,66 @@ def expected_numbers():
     need.append(("%.1f" % wt2["mixture"], "full model valid ppl with the weights"))
     for tag in ["5.30433", "5.29439", "0.1751", "0.0279", "0.7969"]:
         need.append((tag, "the loss curve and the fitted weights"))
+    # the compact layout: the keys stored inline and the regions read from the header
+    need.append((thin(int(wt2["single_keys"])), "inline single-successor keys"))
+    need.append((thin(int(wt2["stored_cells"])), "cells stored in the wide region"))
+    import math
+    wkeys = int(wt2["keys"]) - int(wt2["single_keys"])
+    need.append((thin(wkeys), "wide keys"))
+    leaves = math.ceil(wkeys / 68) + math.ceil(int(wt2["single_keys"]) / 341)
+    need.append((thin(leaves), "leaves of both bond trees"))
+    layout = ROOT / "data" / "wt2.lex"
+    if layout.exists():
+        with open(layout, "rb") as f:
+            hdr = json.loads(f.read(4096).rstrip(b"\0"))
+        if hdr.get("bond_single_root"):
+            cells_pages = (hdr["n_bcells"] * 8 + 4095) // 4096
+            wide_pages = hdr["bond_root"] - (hdr["bcells_off"] + cells_pages) + 1
+            narrow_pages = hdr["n_pages"] - (hdr["bond_root"] + 1)
+            for n, why in [(hdr["n_pages"], "compact file total pages"),
+                           (cells_pages, "compact cell pages"),
+                           (wide_pages, "compact wide B-tree pages"),
+                           (narrow_pages, "compact single B-tree pages")]:
+                need.append((thin(int(n)), why))
+    # the decoder cache
+    ca = json.load(open(ev / "cache.json"))
+    need.append(("%.2f" % ca["valid_cache"], "cache valid ppl"))
+    need.append(("%.2f" % ca["valid_base"], "cache valid base ppl"))
+    need.append(("%.2f" % ca["dev_ppl"], "cache dev ppl"))
+    need.append(("%.2f" % ca["dev_base"], "cache dev base ppl"))
+    need.append(("%.2f" % ca["lam"], "cache lambda"))
+    need.append(("%d" % ca["L"], "cache window L"))
+    # the cap sweep
+    for tag in ("1024", "256", "64"):
+        c = json.load(open(ev / ("wt2_c%s_results.json" % tag)))
+        need.append(("%.1f" % c["5"], "cap %s ppl" % tag))
+        need.append(("%.1f" % c["file_mb"], "cap %s MB" % tag))
+        need.append(("%.1f" % c["reads_per_word_cold"]["mean"], "cap %s reads" % tag))
+    # the 33k vocabulary and the unknown rates
+    v33 = json.load(open(ev / "wt2_v33_results.json"))
+    need.append(("%.1f" % v33["5"], "V=33k ppl"))
+    need.append(("%.1f" % v33["file_mb"], "V=33k MB"))
+    vs = json.load(open(ev / "vocab_stats.json"))
+    need.append((thin(int(vs["V20000"]["oov_tokens"])), "OOV tokens at 20k"))
+    need.append(("%d" % vs["V33000"]["oov_tokens"], "OOV tokens at 33k"))
+    need.append(("%.2f" % vs["V20000"]["oov_pct"], "OOV pct at 20k"))
+    need.append(("%.2f" % vs["V33000"]["oov_pct"], "OOV pct at 33k"))
+    need.append((thin(int(vs["literal_unk_valid"])), "literal <unk> tokens in valid"))
+    # the discount scales: constrained and the invalid unconstrained optimum
+    sc = json.load(open(ev / "scales.json"))
+    need.append(("%.2f" % sc["best"]["ppl"], "constrained scale ppl"))
+    for lim in sc["limits"]:
+        need.append(("%.3f" % lim, "scale validity limit"))
+    su = ev / "scales_unconstrained.json"
+    if su.exists():
+        s2 = json.load(open(su))
+        need.append(("%.2f" % s2["best"]["ppl"], "unconstrained scale ppl"))
+    # the eight phrasings, both read-outs
+    for fn in ("qa_paraphrase_results.json", "qa_paraphrase_span_results.json"):
+        d = json.load(open(ev / fn))
+        for k, r in d.items():
+            need.append(("%d/%d/%d" % (r["exact"], r["abstained"], r["wrong"]),
+                         "%s phrasing %s" % (fn, k)))
     return need
 
 

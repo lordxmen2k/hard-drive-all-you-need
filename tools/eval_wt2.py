@@ -7,31 +7,25 @@ on the paged path (cold cache).
 import sys, os, json, time
 sys.path.insert(0, ".")
 import numpy as np
-from lexicon.model import Lexicon
+from lexicon.model import Lexicon, bond_arrays
 from lexicon import bond as B
-from lexicon.store import read_entries
 
 t0 = time.time()
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "data/wt2.lex"
 m = Lexicon.load(MODEL, cache=8192)
 h = m.h
-ent = read_entries(m.pager, h["bond_root"])
-U = ent["key"].astype(np.uint64)
-nc = ent["b"].astype(np.int64)
-celloff = ent["a"].astype(np.int64)
-tot = ent["c"].astype(np.float64)
-n1 = ent["d"].astype(np.float64); n2 = ent["e"].astype(np.float64)
-n3p = ent["f"].astype(np.float64)
-ev1 = ent["g"].astype(np.float64); ev2 = ent["h"].astype(np.float64)
-ev3 = ent["i"].astype(np.float64); evc = ent["j"].astype(np.float64)
-raw = m.pager.span(h["bcells_off"] * 4096, int(h["n_bcells"]) * 8)
-cells = np.frombuffer(raw, dtype=np.uint32)
-cw = cells[0::2].astype(np.int64); cc = cells[1::2].astype(np.float64)
-assert np.all(celloff + nc <= h["n_bcells"])
-kidx = np.repeat(np.arange(len(U), dtype=np.int64), nc)
-coord = kidx * (1 << 32) + cw
+A = bond_arrays(m)
+U = A["keys"]
+coord = A["coord"]
+cc = A["cvals"].astype(np.float64)
+tot = A["tot"].astype(np.float64)
+n1 = A["n1"].astype(np.float64); n2 = A["n2"].astype(np.float64)
+n3p = A["n3p"].astype(np.float64)
+ev1 = A["ev1"].astype(np.float64); ev2 = A["ev2"].astype(np.float64)
+ev3 = A["ev3"].astype(np.float64); evc = A["evc"].astype(np.float64)
 assert bool(np.all(coord[1:] > coord[:-1])), "cells not in key order"
-print("bond table", len(U), "keys", len(cw), "cells %.1fs" % (time.time() - t0))
+print("bond table", len(U), "keys", len(cc), "cells (", int(h["n_bcells"]), "stored, ",
+      int(h.get("n_single", 0)), "keys inline) %.1fs" % (time.time() - t0))
 
 V = m.V
 stoi = {m.word(i): i for i in range(1, V + 1)}
@@ -96,7 +90,8 @@ print("page reads per word cold: %.1f (p50 %.0f, max %d)" % (np.mean(reads), np.
 res["file_mb"] = round(os.path.getsize(MODEL) / 1e6, 1)
 res["train_tokens"] = int(h["n_tokens"])
 res["bytes_per_token"] = round(os.path.getsize(MODEL) / h["n_tokens"], 2)
-res["keys"] = int(len(U)); res["cells"] = int(len(cw)); res["V"] = int(V)
+res["keys"] = int(len(U)); res["cells"] = int(len(cc)); res["V"] = int(V)
+res["single_keys"] = int(h.get("n_single", 0)); res["stored_cells"] = int(h["n_bcells"])
 res["K"] = int(K); res["build_seconds"] = h["build_seconds"]
 res["cap"] = int(h["cap"])
 outname = "eval/" + os.path.splitext(os.path.basename(MODEL))[0] + "_results.json"

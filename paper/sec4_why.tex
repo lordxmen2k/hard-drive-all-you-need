@@ -21,16 +21,19 @@ Table~\ref{tab:access}.
 \centering
 \small
 \caption{Worst-case page reads for one lookup in a table of $M=5\,610\,041$ keys,
-by access method. The hash row is the one we did not implement.}
+by access method. The hash row is the one we did not implement. Leaves: the wide
+tree holds $475\,057$ keys at 68 a leaf ($6\,987$), the single tree $5\,134\,984$ at 341
+($15\,059$).}
 \label{tab:access}
 \begin{tabular}{@{}p{3.3cm} r@{}}
 \toprule
 Method & Reads \\
 \midrule
-Linear scan (every leaf) & 82\,501 \\
+Linear scan (every leaf) & 22\,046 \\
 Sorted array, binary search & 23 \\
 Hash table, per probe (not built) & 1 \\
-B-tree, 68 per leaf & 3 \\
+B-tree, wide tree, 68 per leaf & 3 \\
+B-tree, single tree, 341 per leaf & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -74,14 +77,14 @@ kNN-LM~\cite{knnlm} & network + datastore; one probe + LM pass \\
 Disk n-gram~\cite{kenlm} & index and page cache; order-table probes \\
 \midrule
 Lexicon raw bigram & 256 pages; 2.4 reads/word \\
-Lexicon ladder, $K=5$ & 256 pages; 14.4 reads/word \\
+Lexicon ladder, $K=5$ & 256 pages; 14.8 reads/word \\
 Lexicon read-out & 256 pages; 51.7 reads/question \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 In the ladder, the file is read through the cache; on a cold pager the first word
-costs the reads that fill it and later words reuse pages. The 14.4 mean and 41
+costs the reads that fill it and later words reuse pages. The 14.8 mean and 40
 maximum of Table~\ref{tab:wt2} were measured with the cache emptied before every
 position, so they are the cold end of the range. The question path is warmer in a
 sentence-mode model --- 51.7 mean reads per question over 37 questions, maximum
@@ -94,30 +97,31 @@ sentence's tokens; that is the reading of evidence, and it is bounded by
 If a model is a sorted table and every access is a page, the medium that holds it
 is chosen by price, not by mechanism. At the prices of 24 December
 2026~\cite{ratiodb}, a 3.5-inch hard drive costs {\mbox{\$36.60}} per terabyte
-and an NVMe SSD {\mbox{\$129.49}} per terabyte, so a 405.1\,MB model --- the
-WikiText-2 ladder, the largest file we built --- costs about 1.5 cents on the hard
-drive and about 5.2 cents on the SSD (Table~\ref{tab:price}). Expressed per
-million training tokens stored, 197.4 bytes per token is about 0.7 cents on the
-hard drive. That is the sense in which a hard drive is enough: the knowledge of
-2.05 million tokens fits in a file whose price is a rounding error, and the file
-is queried by 14.4 page reads per word rather than by a forward pass.
+and an NVMe SSD {\mbox{\$129.49}} per terabyte, so a 115.7\,MB model --- the
+WikiText-2 ladder in its compact layout; the 184.7\,MB Wikipedia model is the largest
+file we built --- costs about 0.4 cents on the hard drive and about 1.5 cents on the
+SSD (Table~\ref{tab:price}). Expressed per million training tokens stored, 56.4
+bytes per token is about 0.2 cents on the hard drive. That is the sense in which a
+hard drive is enough: the knowledge of 2.05 million tokens fits in a file whose
+price is a rounding error, and the file is queried by 14.8 page reads per word
+rather than by a forward pass.
 
 \begin{table}[!t]
 \centering
 \small
 \caption{Storage prices on 24 December 2026, 15:18 UTC~\cite{ratiodb}, and what
-the WikiText-2 model file (405.1\,MB) costs on each medium.}
+the WikiText-2 model file (115.7\,MB) costs on each medium.}
 \label{tab:price}
 \footnotesize
 \begin{tabular}{@{}l r r@{}}
 \toprule
-Medium & \$/TB & Cost of 405.1\,MB \\
+Medium & \$/TB & Cost of 115.7\,MB \\
 \midrule
-HDD, 3.5-inch internal & 36.60 & \$0.0148 \\
-HDD, 3.5-inch external & 35.81 & \$0.0145 \\
-SSD, SATA & 108.29 & \$0.0439 \\
-SSD, external & 119.72 & \$0.0485 \\
-SSD, NVMe & 129.49 & \$0.0525 \\
+HDD, 3.5-inch internal & 36.60 & \$0.0042 \\
+HDD, 3.5-inch external & 35.81 & \$0.0041 \\
+SSD, SATA & 108.29 & \$0.0125 \\
+SSD, external & 119.72 & \$0.0139 \\
+SSD, NVMe & 129.49 & \$0.0150 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -126,7 +130,7 @@ SSD, NVMe & 129.49 & \$0.0525 \\
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig6_price.pdf}
 \caption{Price per terabyte on 24 December 2026 (bars) and the cost on the hard
-drive of the 405.1\,MB WikiText-2 model (\$0.015) and the 184.7\,MB Wikipedia model
+drive of the 115.7\,MB WikiText-2 model (\$0.004) and the 184.7\,MB Wikipedia model
 (\$0.007). Data: ratiodb.com/ssd, 15:18 UTC.}
 \label{fig:price}
 \end{figure}
@@ -156,8 +160,8 @@ gap~\cite{kyung}. Their argument does not depend on our data structure: it price
 the \emph{bytes moved}, and a model whose only copy is on a drive must move bytes it
 would otherwise not move. We can put a number on our own case with their method and
 the NAND read-energy figure of KVNAND's table, 4.9\,pJ per bit~\cite{kvnand}:
-14.4 pages of 4\,KiB per predicted word is 472\,kbit, which at 4.9\,pJ/bit is
-about 2.3\,\textmu J per word, or about 8\,\textmu J per question at 51.7 pages,
+14.8 pages of 4\,KiB per predicted word is 485\,kbit, which at 4.9\,pJ/bit is
+about 2.4\,\textmu J per word, or about 8\,\textmu J per question at 51.7 pages,
 if every read went to flash and none was served by a cache. That is a derivation,
 not a measurement, and it is the most favourable reading of our own side; a
 resident model pays no drive read at all. What we can say is that the Lexicon's
@@ -169,7 +173,7 @@ argument against a hard-drive-resident model. We leave it standing.
 
 \paragraph{Why we still chose it.} Because the alternative in the setting we care
 about --- a computer with a disk and two cores, no GPU --- is not a memory-resident
-transformer but no model at all. A file of 405\,MB, written in 15.9\,s from plain
+transformer but no model at all. A file of 116\,MB, written in 16.4\,s from plain
 text and queried by a page count that does not grow with the corpus, is a model
 that fits in a category no neural system in the survey~\cite{survey} occupies: a
 language model whose entire inference path is reads of a file. Section~\ref{sec:results}

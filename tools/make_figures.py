@@ -36,7 +36,7 @@ box(31, 18, 34, 11, "B-tree (one node per page)",
 box(68, 18, 30, 11, "page cache (bounded)", "one page = 4 KiB\nresident memory stays at the cache")
 box(1, 2, 27, 11, "bond table cells", "quorum of the words that follow\ncapped at m, evicted by weight")
 box(31, 2, 34, 11, "posting cells + sentence store", "sentences containing a word; the sentence\ntokens are read back by sentence id")
-box(68, 2, 30, 11, "the model file", "header page, trie, B-trees, cells\n405 MB (WT2) / 185 MB (wiki)")
+box(68, 2, 30, 11, "the model file", "header page, trie, B-trees, cells\n%.0f MB (WT2) / 185 MB (wiki)" % wt2["file_mb"])
 for (x0, y0, x1, y1) in [(28.5, 23.5, 30.5, 23.5), (65.5, 23.5, 67.5, 23.5), (44, 17.5, 44, 14.5), (16, 17.5, 16, 14.5), (82, 17.5, 82, 14.5)]:
     ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=7, color=GREY, lw=0.7))
 fig.savefig(os.path.join(OUT, "fig1_model.pdf")); plt.close(fig)
@@ -71,7 +71,8 @@ json.dump({"reads_per_word_sample": [int(x) for x in wreads]}, open("eval/wt2_re
 qreads = [q["page_reads"] for q in qa["questions"]]
 fig, ax = plt.subplots(figsize=(3.3, 2.3))
 bins = np.arange(0, 170, 8)
-ax.hist(wreads, bins=bins, histtype="step", color=BLUE, lw=1.2, label="per predicted word (mean 14.4)")
+ax.hist(wreads, bins=bins, histtype="step", color=BLUE, lw=1.2,
+        label="per predicted word (mean %.1f)" % wt2["reads_per_word_cold"]["mean"])
 ax.hist(qreads, bins=bins, histtype="step", color=RED, lw=1.2, label="per question (mean 51.7)")
 ax.set_xlabel("page reads (cold cache, 4 KiB pages)"); ax.set_ylabel("count")
 ax.legend(frameon=False, fontsize=6.6)

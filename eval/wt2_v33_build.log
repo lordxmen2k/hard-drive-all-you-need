@@ -1,0 +1,13 @@
+tokenised 1.1s
+vocabulary 33000 of 33277 types
+encoded 2051910 tokens in 1 sentences 5.0s
+dictionary written 6.9s
+sentences written 6.9s
+bonds k=1: 617246 keys 21.9s
+bonds k=2: 1400963 keys 30.2s
+bonds k=3: 1814170 keys 38.3s
+bonds k=4: 1958597 keys 46.2s
+bonds k=5: 2006297 keys 49.6s
+bonds written 5823975 keys (5350540 single inline, 473435 wide), 2446733 cells stored in the cell region 55.2s
+wrote data/wt2_v33.lex: 119.0 MB in 55.7s
+model: data/wt2_v33.lex keys 5 sentences 1 tokens 2051910 loss None

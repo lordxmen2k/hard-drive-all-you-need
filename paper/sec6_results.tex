@@ -25,7 +25,7 @@ worth 34 points, and the ladder is worth 43 more.
 \centering
 \small
 \caption{WikiText-2 word-level validation perplexity at $V=20\,000$. Rows with
-$K<5$ truncate the same 405.1\,MB file at $K$ rungs (perplexity from the bulk
+$K<5$ truncate the same 115.7\,MB file at $K$ rungs (perplexity from the bulk
 load); the bigram row is the separate 11.0\,MB model. Reads are page reads per
 predicted word, cold 256-page cache, 400 sampled positions.}
 \label{tab:wt2}
@@ -36,11 +36,11 @@ Model & $K$ & ppl & File MB & Bytes/token & Reads/word & Build s \\
 \midrule
 Raw bigram & 1 & 237.5 & 11.0 & 5.4 & 2.4 (2, 25) & 6.6 \\
 \midrule
-Ladder & 1 & 271.3 & 405.1 & 197.4 & --- & 15.9 \\
-Ladder & 2 & 205.9 & 405.1 & 197.4 & --- & 15.9 \\
-Ladder & 3 & 197.5 & 405.1 & 197.4 & --- & 15.9 \\
-Ladder & 4 & 195.9 & 405.1 & 197.4 & --- & 15.9 \\
-Ladder & 5 & \textbf{194.8} & 405.1 & 197.4 & 14.4 (12, 41) & 15.9 \\
+Ladder & 1 & 271.3 & 115.7 & 56.4 & --- & 16.4 \\
+Ladder & 2 & 205.9 & 115.7 & 56.4 & --- & 16.4 \\
+Ladder & 3 & 197.5 & 115.7 & 56.4 & --- & 16.4 \\
+Ladder & 4 & 195.9 & 115.7 & 56.4 & --- & 16.4 \\
+Ladder & 5 & \textbf{194.8} & 115.7 & 56.4 & 14.8 (13, 40) & 16.4 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -58,11 +58,34 @@ The literature comparison is deliberately modest. Neural baselines on the same
 benchmark are reported far below 100\cite{wt2}, and we make no claim to approach
 them: a word-level perplexity of 194.8 at a $20\,000$-word vocabulary with unknown
 markers is the quality of a good smoothed n-gram model, nothing more. What we claim
-about this number is its cost: 14.4 page reads per predicted word on a cold cache,
-median 12, maximum 41; one 4\,KiB page per read; and a file of 405.1\,MB that is
-written in 15.9\,s from plain text on two cores. The 5.61 million bond keys and
-7.59 million cells of that file are what the 405.1\,MB holds; its 82\,744-page bond
-B-tree is 338.9\,MB of it (Table~\ref{tab:layout}).
+about this number is its cost: 14.8 page reads per predicted word on a cold cache,
+median 13, maximum 40; one 4\,KiB page per read; and a file of 115.7\,MB that is
+written in 16.4\,s from plain text on two cores. The 5.61 million bond keys are
+stored as 5.13 million 12-byte inline entries and 475\,057 wide entries with 2.46
+million cells; the next subsection says what that compact layout does to the size
+and the reads, and Table~\ref{tab:layout} has the regions.
+
+\subsection{The compact layout}
+\label{sec:compact}
+
+The file of Table~\ref{tab:wt2} is written in the compact layout of
+Section~\ref{sec:storage}. Of its $5\,610\,041$ bond keys, $5\,134\,984$ have a
+single successor and no evicted mass, and those are stored inline in a narrow entry
+--- an 8-byte key, a 2-byte word and a 2-byte count, 12 bytes, 341 to a leaf --- in
+a second B-tree; only the remaining $475\,057$ keys keep the 60-byte wide entry, and
+they carry the $2\,455\,308$ stored cells. The probabilities are identical: for a
+narrow entry the rung is count $c$, total $N=c$, $n_1,n_2,n_{3+}$ given by whether
+$c$ is 1, 2 or at least 3, and no evicted mass, which is what the wide entry
+computed for a key with one cell. Table~\ref{tab:wt2} is therefore the same
+perplexities at 115.7\,MB instead of 405.1\,MB --- 56.4 bytes per training token
+instead of 197.4 --- and the cell region falls from 7.59 million stored cells to
+2.46 million, the rest of the keys being the inline entries themselves
+(Table~\ref{tab:layout} in the appendix has the regions). The cost is in the probe
+order: the model looks in the wide tree first and the narrow tree second. The order
+was chosen by measurement, not by argument: wide-first costs 14.8 page reads per
+word (median 13, maximum 40) against 14.4 for the all-wide file, and narrow-first
+17.1. We did not establish why the expected order wins; we report both numbers and
+ship the smaller one.
 
 \subsection{The loss}
 
@@ -70,13 +93,13 @@ The one fitted parameter set of Section~\ref{sec:loss} is five weights, and this
 what they are worth on the benchmark (Table~\ref{tab:loss}). Fitted on a held-out
 tenth of the training text, with the tables counted on the other nine tenths, the
 weights take held-out perplexity from $201.21$ to $199.22$ and the validation set of
-the same file from $201.3$ to $199.9$ (the nine-tenths file is 367.8\,MB against
-405.1\,MB): the gain on the held-out text is $2.0$ points and the gain on the
+the same file from $201.3$ to $199.9$ (the nine-tenths file is 104.9\,MB against
+115.7\,MB): the gain on the held-out text is $2.0$ points and the gain on the
 validation set, which the fit never saw, $1.4$. Cross-fitted
 over ten folds and written into the model of Table~\ref{tab:wt2}, the same five
 numbers take its validation perplexity from $194.8$ to $193.4$ --- $1.4$ points for
 five floats in the header, with the file, its keys and the page reads unchanged at
-$14.4$ per word. The loss curve is 81 printed lines from $5.30433$ to $5.29439$
+$14.8$ per word. The loss curve is 81 printed lines from $5.30433$ to $5.29439$
 nats; the ten folds agree on the shape of the fit, with 0.80 to 0.85 of the mass
 on the full ladder in every fold.
 
@@ -100,6 +123,84 @@ B: ten folds & 195.45 & 193.88 & 194.8 & 193.4 \\
 \bottomrule
 \end{tabular}
 \end{table*}
+
+\subsection{A decoder cache in four kilobytes}
+\label{sec:cache}
+
+The file need not know what the decoder remembers. We add a word cache to the
+decoder: a ring buffer of the last $L$ predicted tokens kept in RAM, with its word
+histogram, mixed with the ladder as $p'=(1-\lambda)\,p_{\text{ladder}}+\lambda\,
+c_w/L$, where $c_w$ is the count of $w$ in the window. $L$ and $\lambda$ are chosen
+on the held-out tenth of the training text --- the same slice the mixing weights are
+fitted on --- over a coarse grid ($L$ 250, 1\,000, 4\,000; $\lambda$ 0.02 to 0.30).
+The choice is $L=1000$, $\lambda=0.20$: on the held-out tenth the perplexity falls
+from 199.22 to 163.44, and on the validation set from 193.44 to 158.31. The cache is
+3.9\,KB of ring buffer; the file is untouched and the page reads are unchanged at
+14.8, because the ladder is still consulted for every word.
+
+The qualification is that this is an online measure: the cache is filled as the
+validation stream is decoded, so each position is predicted with knowledge of the
+validation words before it, which no fixed model has. It is a property of a decoder
+that reads a file and remembers recent words, not of the file. A model shipped on a
+disk gets its 193.4 with no such state; 158.31 is what the same file costs when the
+decoder is allowed four kilobytes of memory of its own.
+
+\subsection{Three levers that did not help}
+\label{sec:negatives}
+
+Three straightforward ways to move the two numbers the other way --- smaller and
+better --- were measured and rejected. They are here because a negative is a result.
+
+\paragraph{The cap.} Capping the successors of each key is a size knob, so we swept
+it (Table~\ref{tab:cap}): cap 1\,024 gives 114.9\,MB, 201.3 and 13.7 reads; 256
+gives 114.0\,MB, 212.6 and 12.7; 64 gives 112.7\,MB, 233.1 and 10.6. The file hardly
+moves --- 2.2\,MB from cap 100\,000 to cap 64 --- because in the compact layout the
+wide region is the padding: 475\,057 wide keys at 68 to a leaf is 7\,009 pages
+whatever the cap. The loss of quality is 38 points. The cap is a quality knob at
+fixed size, not a size knob.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Cap sweep on the WikiText-2 model, everything else unchanged
+($V=20\,000$, orders 1--5, compact layout). Perplexity at $K=5$, cold-cache page
+reads per predicted word.}
+\label{tab:cap}
+\footnotesize
+\begin{tabular}{@{}r r r r@{}}
+\toprule
+Cap & ppl & MB & Reads \\
+\midrule
+100\,000 & \textbf{194.8} & 115.7 & 14.8 \\
+1\,024 & 201.3 & 114.9 & 13.7 \\
+256 & 212.6 & 114.0 & 12.7 \\
+64 & 233.1 & 112.7 & 10.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The vocabulary.} The unknown rate on the validation set is 2.15\% at
+$V=20\,000$ (4\,602 tokens, 2\,218 types) and 0.02\% at $V=33\,000$ (44 tokens, 15
+types); the rest of what the model calls unknown is the corpus's own
+\code{<unk>} marker --- 11\,718 tokens, 5.48\% --- which is excluded from the
+dictionary by construction. A build at $V=33\,000$ costs 3.3\,MB more (119.0\,MB,
+5.82 million keys) and scores 248.8 where the 20\,000-word model scores 194.8. The
+perplexity is of one word stream at two output spaces: adding 13\,000 rare types
+makes each of them individually unlikely and takes mass from the single unknown
+token that used to collect them, and the ladder's tail is not sharp enough to pay
+that back. A larger dictionary is not, by this measure, a better model.
+
+\paragraph{The discounts.} One more degree of freedom was tried: a per-order scale
+$s_k$ on the discount of rung $k$, five free numbers. An unconstrained coordinate
+search on the held-out tenth finds a perplexity of 136.64 with the scale at 1.75
+on orders 2 to 5, and it is invalid: scaling the count-one discount of the top rung
+by 1.75 takes it to 1.71 (from 0.9748), which is a signed measure rather than a
+probability, and the mixture collapses to the last rung alone.
+Constrained to the largest scale at which each rung is still a probability ---
+1.392, 1.165, 1.068, 1.027 and 1.026 by order --- the best scales are 1.05 and 1.10
+on the first two orders and 1.0 on the rest, and the held-out tenth moves from
+199.22 to 198.45 --- 0.8 points for two more free numbers and a fit that is no
+longer a convex combination of the rungs. We did not ship them.
 
 \subsection{Model variations}
 
@@ -156,7 +257,7 @@ per question, on the same axis.
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig3_reads.pdf}
 \caption{Page reads, cold cache. Blue: the five-rung ladder per predicted word on
-WikiText-2 (400 sampled positions, mean 14.4). Red: the read-out per question on
+WikiText-2 (400 sampled positions, mean 14.8). Red: the read-out per question on
 the Wikipedia model (37 questions, mean 51.7, maximum 158).}
 \label{fig:reads}
 \end{figure}
@@ -206,6 +307,62 @@ look-up returns 0, and the read-out abstains. Raising the vocabulary to
 $80\,000$ makes Gaborone a word and the score 37/37. The model cannot answer with
 a word it has no id for; abstention there is not caution but inability, and that
 is the right behaviour.
+
+\subsection{Other phrasings}
+\label{sec:paraphrase}
+
+A read-out that answers only the question it was tested on would be a lookup table
+of 37 sentences. We asked the same 37 capitals in eight phrasings --- the one the
+corpus uses and seven it does not --- with the read-out unchanged and with a relaxed
+one (Table~\ref{tab:paraphrase}). The base read-out of Section~\ref{sec:query} tries
+each single token as the hole, in order, and the first hole that matches sentences
+decides. The relaxed read-out is the same procedure with one addition: after the
+single-token holes it tries a two-token hole at the start of the question, which is
+what an interrogative phrase like ``which city'' is. Nothing else changes --- the
+postings, the match, the slot rule and the threshold are the package's own, and no
+question template is added to the code.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{One relation in eight phrasings: exact/abstained/wrong out of 37, base
+read-out and relaxed phrase-hole read-out, Wikipedia model, plain corpus.}
+\label{tab:paraphrase}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{@{}p{3.15cm} c c@{}}
+\toprule
+Phrasing & base & relaxed \\
+\midrule
+What is the capital of \{C\}? & 37/0/0 & 37/0/0 \\
+Which city is the capital of \{C\}? & 0/37/0 & 36/1/0 \\
+Name the capital of \{C\}. & 18/17/2 & 18/17/2 \\
+What is the capital city of \{C\}? & 27/9/1 & 30/6/1 \\
+What is \{C\}'s capital? & 0/36/1 & 3/33/1 \\
+Which city is \{C\}'s capital? & 0/37/0 & 0/36/1 \\
+\{C\}'s capital is what? & 1/36/0 & 1/36/0 \\
+The capital of \{C\} is? & 0/37/0 & 0/37/0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The relaxed read-out recovers the phrasing whose only difference is the interrogative
+phrase: ``Which city is the capital of France?'' answers 36 of 37 where the base
+read-out abstained on all 37, because the frame left after deleting ``which city''
+is ``is the capital of france'', which is the frame the corpus sentences contain.
+``Capital city'' rises from 27 to 30 and the possessive ``What is France's capital?''
+from 0 to 3. The possessive and the declarative forms stay out of reach, and the
+reason is not the sentences: ``france's'' is one token and most countries' possessives
+are not in the dictionary, and in ``The capital of France is?'' the hole is the
+question mark, which the tokeniser does not keep, so the read-out tries ``the'' as
+the hole and reads the word before ``the capital'', which is the article ``the''
+itself --- no content word, no answer. All four abstaining controls and the Norway
+control are unchanged under the relaxed read-out; the Norwegian king is still
+answered wrongly with share 1.00. Continuing past a hole that matches sentences but
+reads out no word was tried and rejected: it raises ``Which city'' to 37 of 37 but
+turns the 17 abstentions of ``Name the capital'' into 18 wrong answers, and creates
+13 wrong answers in the declarative form. The read-out abstains better than it
+guesses.
 
 \subsection{Where the read-out fails}
 

@@ -13,17 +13,19 @@
   0.7969
  ],
  "reads_per_word_cold": {
-  "mean": 13.9,
+  "mean": 14.4,
   "p50": 12.0,
-  "max": 39
+  "max": 40
  },
- "file_mb": 367.8,
+ "file_mb": 104.9,
  "train_tokens": 1846719,
- "bytes_per_token": 199.14,
+ "bytes_per_token": 56.82,
  "keys": 5093169,
  "cells": 6874636,
  "V": 20000,
+ "single_keys": 4663250,
+ "stored_cells": 2211386,
  "K": 5,
- "build_seconds": 23.4,
+ "build_seconds": 22.6,
  "cap": 100000
 }

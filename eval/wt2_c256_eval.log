@@ -1,0 +1,30 @@
+bond table 5610041 keys 7379452 cells ( 2244468 stored,  5134984 keys inline) 1.3s
+ladder K=1 ppl 301.8 (2s)
+ladder K=2 ppl 225.5 (2s)
+ladder K=3 ppl 215.5 (3s)
+ladder K=4 ppl 213.8 (4s)
+ladder K=5 ppl 212.6 (5s)
+page reads per word cold: 12.7 (p50 13, max 40)
+{
+ "1": 301.8,
+ "2": 225.5,
+ "3": 215.5,
+ "4": 213.8,
+ "5": 212.6,
+ "reads_per_word_cold": {
+  "mean": 12.7,
+  "p50": 13.0,
+  "max": 40
+ },
+ "file_mb": 114.0,
+ "train_tokens": 2051910,
+ "bytes_per_token": 55.56,
+ "keys": 5610041,
+ "cells": 7379452,
+ "V": 20000,
+ "single_keys": 5134984,
+ "stored_cells": 2244468,
+ "K": 5,
+ "build_seconds": 15.4,
+ "cap": 256
+}

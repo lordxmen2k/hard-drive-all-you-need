@@ -44,12 +44,16 @@ fitting its remaining tokens as a frame onto the model's own sentences and readi
 word in the hole. No question lines occur in the training text and no question template
 occurs in the code.
 
-Measured: trained on WikiText-2 in 15.9 s on two CPU cores, the model file is 405.1 MB and
-reaches 194.8 word-level perplexity at a 20 000-word vocabulary (raw bigram over the same
-data: 237.5); the ladder costs 14.4 page reads per predicted word on a cold cache (median
-12, maximum 41). A 184.7 MB model of Simple Wikipedia answers 37 of 37 capital questions
+Measured: trained on WikiText-2 in 16.4 s on two CPU cores, the model file is 115.7 MB
+(compact layout; the all-wide build was 405.1 MB for the same probabilities) and reaches
+194.8 word-level perplexity at a 20 000-word vocabulary (raw bigram over the same data:
+237.5), or 193.4 with five fitted mixing weights; the ladder costs 14.8 page reads per
+predicted word on a cold cache (median 13, maximum 40), and a 3.9 KB word cache in the
+decoder takes the same validation set to 158.31 with the file unchanged. A 184.7 MB model of Simple Wikipedia answers 37 of 37 capital questions
 from the plain lead-paragraph corpus, in 0.046 s and 51.7 page reads per question (maximum
-158). Every table is the same B-tree of 4 KiB pages (68 entries per leaf, 341 children per
+158); asked in eight phrasings of the same question, a relaxed read-out that also allows a
+two-token phrase as the hole holds 37 of 37 in the corpus's phrasing and reaches 36 of 37
+when only the interrogative phrase changes. Every table is the same B-tree of 4 KiB pages (68 entries per leaf, 341 children per
 node), depth 3 at 5.6 million keys, measured.
 
 Reported negatives, with the authors' own design as the subject: a question outside the

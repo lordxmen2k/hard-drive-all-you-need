@@ -1,0 +1,15 @@
+{
+ "valid_tokens": 213886,
+ "train_tokens": 2051910,
+ "literal_unk_valid": 11718,
+ "V20000": {
+  "oov_tokens": 4602,
+  "oov_types": 2218,
+  "oov_pct": 2.15
+ },
+ "V33000": {
+  "oov_tokens": 44,
+  "oov_types": 15,
+  "oov_pct": 0.02
+ }
+}

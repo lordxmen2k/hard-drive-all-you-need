@@ -71,8 +71,13 @@ sh build/build.sh          # or: make paper
 | --- | --- | --- |
 | WikiText-2 word-level ppl, 20k vocabulary | raw bigram 237.5; ladder K=1 271.3, K=2 205.9, K=3 197.5, K=4 195.9, **K=5 194.8** | `eval/wt2_results.json` |
 | the loss, held-out tenth, 5 mixing weights | dev 201.21 → 199.22, valid 201.3 → 199.9 (tables on 90%); ten-fold mean weights: dev 195.45 → 193.88, valid 194.8 → **193.4** | `eval/loss_cv.json`, `eval/wt2_fit_results.json` |
-| WT2 model file | 405.1 MB, 5 610 041 keys, 7 590 292 cells, 197.4 bytes/token, built in 15.9 s | `eval/wt2_results.json` |
-| page reads per predicted word (cold cache) | mean 14.4, median 12, max 41 | `eval/wt2_results.json` |
+| WT2 model file (compact layout) | **115.7 MB**, 5 610 041 keys (5 134 984 inline, 475 057 wide), 2 455 308 stored cells, 56.4 bytes/token, built in 16.4 s; the all-wide build was 405.1 MB for the same probabilities | `eval/wt2_results.json`, `eval/wt2_wide_results.json` |
+| page reads per predicted word (cold cache) | mean **14.8**, median 13, max 40 (all-wide 14.4; narrow-first probe 17.1) | `eval/wt2_results.json` |
+| decoder word cache (L=1000, λ=0.20, 3.9 KB of RAM) | valid 193.44 → **158.31**, dev 199.22 → 163.44; file and page reads unchanged | `eval/cache.json` |
+| cap sweep (cap 1024/256/64) | ppl 201.3/212.6/233.1, MB 114.9/114.0/112.7, reads 13.7/12.7/10.6 — cap is not the size lever | `eval/wt2_c*_results.json` |
+| vocabulary 33 000 | 119.0 MB, ppl 248.8 against 194.8; unknown rate 2.15% → 0.02% — worse | `eval/wt2_v33_results.json` |
+| per-order discount scales | unconstrained optimum 136.64 is not a probability measure; constrained best 198.45 from 199.22 — not shipped | `eval/scales.json` |
+| eight phrasings, exact/abstained/wrong of 37 | base 37/0/0, 0/37/0, 18/17/2, 27/9/1, 0/36/1, 0/37/0, 1/36/0, 0/37/0; relaxed phrase-hole 37/0/0, 36/1/0, 18/17/2, 30/6/1, 3/33/1, 0/36/1, 1/36/0, 0/37/0 | `eval/qa_paraphrase_results.json`, `eval/qa_paraphrase_span_results.json` |
 | raw bigram model | 11.0 MB, 6.6 s, 2.4 reads/word | `eval/wt2_bigram_results.json` |
 | Simple Wikipedia model | 184.7 MB, 1 119 239 sentences, 13 742 136 tokens, 80 000 words, built in 31.5 s | `eval/wiki_build.log` |
 | 37 capital questions, plain corpus, no question lines | **37/37 exact**, mean confidence 0.977, mean 51.7 page reads, max 158, mean 0.046 s | `eval/qa_results.json` |
@@ -81,7 +86,7 @@ sh build/build.sh          # or: make paper
 | question-augmented ladder control | 29/29 frames seen in training, 0/8 held out | `eval/qa_augmented.log` |
 | B-tree depth | 2 at 1k–10k keys, 3 at 100k–5M keys | `eval/btree_depth.json` |
 | counted PPMI+SVD Born decode (30k words) | 58 080.1 vs bigram 443.2; trained rank-64 geometry 348.2 | `eval/geometry_sphere.log`, `prototype/learn_long.log` |
-| prices, 24 Dec 2026 15:18 UTC | HDD $36.60/TB, SSD SATA $108.29/TB, SSD NVMe $129.49/TB; the 405.1 MB model is $0.0148 on HDD | `eval/prices.json` |
+| prices, 24 Dec 2026 15:18 UTC | HDD $36.60/TB, SSD SATA $108.29/TB, SSD NVMe $129.49/TB; the 115.7 MB model is $0.0042 on HDD | `eval/prices.json` |
 
 Honest negatives, reported in the paper: a question outside the corpus's frame family
 ("Who is the king of Norway?") is answered wrongly with confidence 1.0; the generative ladder
@@ -89,7 +94,10 @@ alone answers only questions of a frame seen verbatim in its training text (a co
 question-augmented corpus: 29/29 seen questions, 0/8 held-out questions); the Hilbert-space
 geometry is a shadow of the count table, not a decoder (counted PPMI+SVD Born decode
 58 080.1 ppl; trained rank-64 geometry 348.2 after 6000 steps); and a 50 000-word dictionary
-abstains on Botswana because its capital is not in it.  The energy counter-case against
+abstains on Botswana because its capital is not in it.  Three levers that did not help
+are measured too: the cap (cap 64: 112.7 MB, 233.1 ppl), a larger dictionary (V=33 000:
+119.0 MB, 248.8 ppl) and per-order discount scales (constrained best 198.45 from 199.22).
+The energy counter-case against
 storage offload (Kyung et al., arXiv:2508.06978) stands against the title's wager and is
 stated in the paper.
 

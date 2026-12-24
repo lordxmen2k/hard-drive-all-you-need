@@ -5,12 +5,12 @@ A word-level language model can be a file. We built one that is: a dictionary as
 trie on pages, a 64-bit rolling address for a context and its capped continuation
 list, a posting list from each word to the sentences that contain it, one B-tree
 over all of it, and a Kneser--Ney ladder that runs down the rungs of the bond
-table. It is written by a single pass over plain text, in 15.9\,s on two cores for
+table. It is written by a single pass over plain text, in 16.4\,s on two cores for
 2.05 million tokens, and it is queried by reading pages. The measurements are the
 part we would ask a reader to keep: 194.8 word-level perplexity on WikiText-2 at
-$V=20\,000$, against 237.5 for a raw bigram over the same stream; 14.4 page reads
-per predicted word on a cold 256-page cache; 405.1\,MB, 197.4 bytes per training
-token, about 1.5 cents at the hard-drive price of 24 December 2026; and a read-out
+$V=20\,000$, against 237.5 for a raw bigram over the same stream; 14.8 page reads
+per predicted word on a cold 256-page cache; 115.7\,MB, 56.4 bytes per training
+token, about 0.4 cents at the hard-drive price of 24 December 2026; and a read-out
 that answers 37 of 37 capital questions from the plain corpus, with no question
 lines in the training text and no template in the code, at 51.7 page reads and
 0.046\,s per question. The one fitted parameter set, five mixing weights over the
@@ -28,7 +28,7 @@ are a data-structure cost, not a device latency: we did not measure a disk, and 
 three-millisecond seeks the 51.7 page reads of a question would be 155\,ms. And the
 energy counter-case in the literature is not answered by our numbers: a model whose
 only copy is a drive moves bytes a resident model does not move, and by the method
-of Kyung et al.\ our ladder's 14.4 pages per word cost about 2.3\,\textmu J of
+of Kyung et al.\ our ladder's 14.8 pages per word cost about 2.4\,\textmu J of
 flash read energy per word, a derivation that is the most favourable reading of our
 side and still not a victory over residency. What survives all of this is the
 narrow claim: the whole storage and query path of a language model can be one

@@ -52,14 +52,14 @@ Section~\ref{sec:results}.
 
 \begin{enumerate}
 \item \emph{A model file.} One file holds dictionary, associations, sentences and
-ladder; it is written by one pass over plain text. On WikiText-2 it is 405.1\,MB
-for 2.05 million training tokens (197.4 bytes per token), written in 15.9\,s on
+ladder; it is written by one pass over plain text. On WikiText-2 it is 115.7\,MB
+for 2.05 million training tokens (56.4 bytes per token), written in 16.4\,s on
 two CPU cores; a raw-bigram variant is 11.0\,MB and the sentence model of Simple
 Wikipedia is 184.7\,MB for 13.7 million tokens.
 \item \emph{A page-read cost, measured.} Every table is a B-tree of 4\,KiB pages
 with 68 entries per leaf and 341 children per node, so a lookup is at most three
-page reads at five and a half million keys. The Kneser--Ney ladder costs 14.4 page
-reads per predicted word on a cold pager cache (median 12, maximum 41 over 400
+page reads at five and a half million keys. The Kneser--Ney ladder costs 14.8 page
+reads per predicted word on a cold pager cache (median 13, maximum 40 over 400
 sampled positions); one question costs 51.7 page reads on average and at most 158
 over 37 questions. These are the only costs we report for I/O, because they are
 the only ones that do not depend on the device underneath.

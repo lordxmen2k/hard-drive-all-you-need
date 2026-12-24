@@ -1,0 +1,15 @@
+37: exact 37/37
+control What is the capital of Atlantis?         -> None         share 0.00 hits 0
+control What is the capital of Zorgland?         -> None         share 0.00 hits 0
+control What is the colour of France?            -> None         share 0.00 hits 0
+control What is the capital of the Moon?         -> None         share 0.00 hits 0
+control Who is the king of Norway?               -> viii         share 1.00 hits 1
+what         exact 37  abstain  0  wrong  0   What is the capital of {C}?
+which city   exact 37  abstain  0  wrong  0   Which city is the capital of {C}?
+name         exact 18  abstain  1  wrong 18   Name the capital of {C}.
+is-apos      exact  1  abstain 36  wrong  0   {C}'s capital is what?
+what-pos     exact  3  abstain 32  wrong  2   What is {C}'s capital?
+which-pos    exact  0  abstain 36  wrong  1   Which city is {C}'s capital?
+capital-of   exact 30  abstain  6  wrong  1   What is the capital city of {C}?
+bare         exact  2  abstain 22  wrong 13   The capital of {C} is?
+EXIT=0

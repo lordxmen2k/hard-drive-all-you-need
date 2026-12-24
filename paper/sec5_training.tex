@@ -37,7 +37,7 @@ Nothing in the build needs a GPU or a deep-learning framework. The measurements
 were taken on a CPU-only sandbox: two Intel Xeon Platinum virtual cores, 5\,GB of
 RAM, Python 3.11, NumPy, a data directory on a network-backed volume. The
 WikiText-2 ladder model (orders 1--5, $V=20\,000$, cap 100\,000) was written in
-15.9\,s; the raw-bigram variant in 6.6\,s; the Wikipedia sentence model in 31.5\,s
+16.4\,s; the raw-bigram variant in 6.6\,s; the Wikipedia sentence model in 31.5\,s
 (tokenise 11.4\,s, encode 18.7\,s, dictionary 20.3\,s, sentences 20.8\,s, postings
 22.6\,s, bonds 31.1\,s, written at 31.5\,s as the log of the build records). The
 schedule is one pass over the counts and one convex fit over the rungs; the fit
@@ -51,14 +51,16 @@ gradient steps; Table~\ref{tab:files} lists the models with the measured files.
 \small
 \caption{The three trained models. Size, keys and cells are read from the file
 header; perplexities are on the WikiText-2 validation set (Table~\ref{tab:wt2}).
-The Wikipedia model stores order 1 only.}
+The Wikipedia model stores order 1 only. Bond cells of \code{wt2.lex} are the
+$2\,455\,308$ stored in its wide region; the other $5\,134\,984$ keys hold one
+successor inline.}
 \label{tab:files}
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}l c c r r r r r@{}}
 \toprule
 Model & Orders & $V$ & Tokens & Bond keys & Bond cells & Posting cells & MB \\
 \midrule
-\code{wt2.lex} & 1--5 & 20k & 2.05M & 5\,610\,041 & 7\,590\,292 & 0 & 405.1 \\
+\code{wt2.lex} & 1--5 & 20k & 2.05M & 5\,610\,041 & 2\,455\,308 & 0 & 115.7 \\
 \code{wt2\_bigram.lex} & 1 & 20k & 2.05M & 20\,001 & 544\,451 & 0 & 11.0 \\
 \code{wiki.lex} & 1 & 80k & 13.74M & 80\,008 & 933\,314 & 9\,905\,257 & 184.7 \\
 \bottomrule
@@ -83,9 +85,9 @@ are dropped, and the entry keeps only their statistics in the four eviction fiel
 of Table~\ref{tab:layout}, which is enough for Eq.~\eqref{eq:ladder} to compute
 $\gamma_r$ exactly: the mass of an evicted word is discounted and passed to the
 lower rung, as if the cell had been present with its count. The cap is therefore a
-size--quality knob that does not break the probability model, and the measured cost
-of a hard cap is reported in Section~\ref{sec:results} only where it was measured:
-we did not sweep it.
+size--quality knob that does not break the probability model, and the sweep in
+Section~\ref{sec:negatives} measures what it costs: at cap 64 the WikiText-2 file
+saves 2.2\,MB and loses 38 points of perplexity.
 
 \subsection{The loss}
 \label{sec:loss}

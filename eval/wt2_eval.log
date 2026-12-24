@@ -1,11 +1,11 @@
-bond table 5610041 keys 7590292 cells 5.1s
-ladder K=1 ppl 271.3 (5s)
-ladder K=2 ppl 205.9 (6s)
-ladder K=3 ppl 197.5 (7s)
-ladder K=4 ppl 195.9 (8s)
-ladder K=5 ppl 194.8 (9s)
-mixture over the rungs (fitted alpha) ppl 193.4 (9s)
-page reads per word cold: 14.4 (p50 12, max 41)
+bond table 5610041 keys 7590292 cells ( 2455308 stored,  5134984 keys inline) 2.1s
+ladder K=1 ppl 271.3 (2s)
+ladder K=2 ppl 205.9 (3s)
+ladder K=3 ppl 197.5 (4s)
+ladder K=4 ppl 195.9 (5s)
+ladder K=5 ppl 194.8 (6s)
+mixture over the rungs (fitted alpha) ppl 193.4 (6s)
+page reads per word cold: 14.8 (p50 13, max 40)
 {
  "1": 271.3,
  "2": 205.9,
@@ -21,18 +21,19 @@ page reads per word cold: 14.4 (p50 12, max 41)
   0.8261
  ],
  "reads_per_word_cold": {
-  "mean": 14.4,
-  "p50": 12.0,
-  "max": 41
+  "mean": 14.8,
+  "p50": 13.0,
+  "max": 40
  },
- "file_mb": 405.1,
+ "file_mb": 115.7,
  "train_tokens": 2051910,
- "bytes_per_token": 197.43,
+ "bytes_per_token": 56.38,
  "keys": 5610041,
  "cells": 7590292,
  "V": 20000,
+ "single_keys": 5134984,
+ "stored_cells": 2455308,
  "K": 5,
- "build_seconds": 15.9,
+ "build_seconds": 16.4,
  "cap": 100000
 }
-EXIT=0
