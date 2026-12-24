@@ -61,7 +61,7 @@ sh build/build.sh          # or: make paper
 | WT2 model file | 405.1 MB, 5 610 041 keys, 7 590 292 cells, 197.4 bytes/token, built in 15.9 s | `eval/wt2_results.json` |
 | page reads per predicted word (cold cache) | mean 14.4, median 12, max 41 | `eval/wt2_results.json` |
 | raw bigram model | 11.0 MB, 6.6 s, 2.4 reads/word | `eval/wt2_bigram_results.json` |
-| Simple Wikipedia model | 184.7 MB, 1 119 239 sentences, 13 742 136 tokens, 80 000 words, built in 31.5 s | `data/_wiki_build.log` |
+| Simple Wikipedia model | 184.7 MB, 1 119 239 sentences, 13 742 136 tokens, 80 000 words, built in 31.5 s | `eval/wiki_build.log` |
 | 37 capital questions, plain corpus, no question lines | **37/37 exact**, mean confidence 0.977, mean 51.7 page reads, max 158, mean 0.046 s | `eval/qa_results.json` |
 | controls with no statement in the corpus | 4/4 abstain; a fifth ("king of Norway") answers "viii" with confidence 1.00 — wrong | `eval/qa_results.json` |
 | 50k-vocabulary model of the same corpus | 36/37, Botswana abstains (Gaborone is type rank 50 631) | `eval/wiki50k_qa.log` |

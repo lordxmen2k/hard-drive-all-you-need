@@ -111,7 +111,7 @@ def expected_numbers():
     m = re.search(r"final ppl ([0-9.]+)", learn)
     need.append((m.group(1), "trained geometry final ppl"))
     # the wiki build log and the 50k control
-    wl = open(ROOT / "data" / "_wiki_build.log").read()
+    wl = open(ROOT / "eval" / "wiki_build.log").read()
     m = re.search(r"wrote data/wiki.lex: ([0-9.]+) MB in ([0-9.]+)s", wl)
     need.append((m.group(1), "wiki model MB"))
     need.append((m.group(2), "wiki build seconds"))

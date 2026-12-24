@@ -1,0 +1,9 @@
+tokenised 11.4s
+vocabulary 80000 of 311075 types
+encoded 13742136 tokens in 1119239 sentences 18.7s
+dictionary written 20.3s
+sentences written 20.8s
+postings written 9905257 cells 22.6s
+bonds k=1: 1703836 keys 31.1s
+bonds written 80008 keys 933314 cells 31.1s
+wrote data/wiki.lex: 184.7 MB in 31.5s
