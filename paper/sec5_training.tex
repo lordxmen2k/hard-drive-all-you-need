@@ -1,0 +1,84 @@
+\section{Training}
+\label{sec:training}
+
+\subsection{Corpora and the single pass}
+
+All models in this paper are trained by a single streaming pass over a text file.
+There is no epoch, no shuffle, no gradient and no batching: the builder reads the
+file, tokenises it, counts the n-grams of each order, sorts the counts, caps the
+cells, writes the regions page by page and rewrites page 0 with the header. The
+counts of an order are computed over the whole stream, not over shuffled
+mini-batches, so the file is a deterministic function of the corpus text and the
+parameters (vocabulary size, orders, cap, seed); a test builds the same small model
+twice and compares the SHA-256 of the two files.
+
+Two tokenisation modes exist because the two corpora answer two different
+questions. The \emph{stream} mode treats the training text as one token stream:
+contexts cross sentence and paragraph boundaries, punctuation is a token, and the
+file holds one long sentence entry. WikiText-2 is prepared this way, $2\,051\,910$
+training tokens at a $20\,000$-word vocabulary; the literal unknown markers of the
+corpus are excluded from the vocabulary and map to id 0. The \emph{sentence} mode
+first splits into sentences at \code{.}, \code{!} and \code{?}, keeps punctuation
+as tokens, and builds a posting list from each word to the sentences that contain
+it; a sentence is stored once and its tokens are read back by sentence id. The
+Simple Wikipedia model uses sentence mode, because the query read-out is defined on
+sentences. The corpus for it is the lead paragraph of every article in the Simple
+English Wikipedia dump: $1\,119\,239$ sentences, $13\,742\,136$ tokens, $311\,075$
+types of which the $80\,000$ most frequent are the dictionary. The file holds only
+order-1 bonds for that model ($80\,008$ keys, $933\,314$ cells); the read-out does
+not use the ladder, only postings, sentences and the dictionary.
+
+\subsection{Hardware and schedule}
+
+Nothing in the build needs a GPU or a deep-learning framework. The measurements
+were taken on a CPU-only sandbox: two Intel Xeon Platinum virtual cores, 5\,GB of
+RAM, Python 3.11, NumPy, a data directory on a network-backed volume. The
+WikiText-2 ladder model (orders 1--5, $V=20\,000$, cap 100\,000) was written in
+15.9\,s; the raw-bigram variant in 6.6\,s; the Wikipedia sentence model in 31.5\,s
+(tokenise 11.4\,s, encode 18.7\,s, dictionary 20.3\,s, sentences 20.8\,s, postings
+22.6\,s, bonds 31.1\,s, written at 31.5\,s as the log of the build records). The
+schedule is one pass; there are no hyper-parameters for a learning rate, because
+nothing is optimised. The parameters that a build has are the vocabulary size, the
+orders to store, the cap, the mode, and the seed of the marks; Table~\ref{tab:files}
+lists them with the measured files.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{The three trained models. Size, keys and cells are read from the file
+header; perplexities are on the WikiText-2 validation set (Table~\ref{tab:wt2}).
+The Wikipedia model stores order 1 only.}
+\label{tab:files}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l c c r r r r r@{}}
+\toprule
+Model & Orders & $V$ & Tokens & Bond keys & Bond cells & Posting cells & MB \\
+\midrule
+\code{wt2.lex} & 1--5 & 20k & 2.05M & 5\,610\,041 & 7\,590\,292 & 0 & 405.1 \\
+\code{wt2\_bigram.lex} & 1 & 20k & 2.05M & 20\,001 & 544\,451 & 0 & 11.0 \\
+\code{wiki.lex} & 1 & 80k & 13.74M & 80\,008 & 933\,314 & 9\,905\,257 & 184.7 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{The discounts and the cap}
+
+The nine discounts of Eq.~\eqref{eq:D} are estimated from the corpus-wide totals of
+counts of counts at each order and stored in the header, three per order. They are
+not per key: an earlier version computed them per key from that key's own
+$n_1,n_2,n_3,n_4$, which for sparse keys is noise, and the resulting ladder was not
+monotone in $K$ --- the same defect an earlier prototype of the whole model had.
+The global form is both simpler and better behaved: it makes the ladder monotone,
+and it is nine floating-point numbers per model.
+
+The cap bounds the file. Without it, every context keeps every word that ever
+followed it, and the table grows with the corpus; with it, a key keeps its $m$ most
+frequent successors ($m=100\,000$ on WikiText-2, so the cap almost never binds;
+$m=64$ on Wikipedia, where it is the file's main size control). Cells beyond the cap
+are dropped, and the entry keeps only their statistics in the four eviction fields
+of Table~\ref{tab:layout}, which is enough for Eq.~\eqref{eq:ladder} to compute
+$\gamma_r$ exactly: the mass of an evicted word is discounted and passed to the
+lower rung, as if the cell had been present with its count. The cap is therefore a
+size--quality knob that does not break the probability model, and the measured cost
+of a hard cap is reported in Section~\ref{sec:results} only where it was measured:
+we did not sweep it.

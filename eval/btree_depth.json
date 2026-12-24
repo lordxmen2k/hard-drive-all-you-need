@@ -1,0 +1,42 @@
+[
+ {
+  "keys": 1000,
+  "depth": 2,
+  "reads_mean": 2.0,
+  "reads_max": 2,
+  "leaf_cap": 68,
+  "node_cap": 341
+ },
+ {
+  "keys": 10000,
+  "depth": 2,
+  "reads_mean": 2.0,
+  "reads_max": 2,
+  "leaf_cap": 68,
+  "node_cap": 341
+ },
+ {
+  "keys": 100000,
+  "depth": 3,
+  "reads_mean": 3.0,
+  "reads_max": 3,
+  "leaf_cap": 68,
+  "node_cap": 341
+ },
+ {
+  "keys": 1000000,
+  "depth": 3,
+  "reads_mean": 3.0,
+  "reads_max": 3,
+  "leaf_cap": 68,
+  "node_cap": 341
+ },
+ {
+  "keys": 5000000,
+  "depth": 3,
+  "reads_mean": 3.0,
+  "reads_max": 3,
+  "leaf_cap": 68,
+  "node_cap": 341
+ }
+]

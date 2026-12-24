@@ -1,0 +1,178 @@
+\section{Why a B-tree, and Why a Hard Drive}
+\label{sec:why}
+
+\subsection{The tree is the bound}
+
+The alternative to a B-tree is obvious: a hash table gives one probe per lookup, a
+sorted array gives $\lceil\log_2 M\rceil$ random reads, a B-tree gives the depth of
+Eq.~\eqref{eq:depth}. At the largest table we built ($M=5\,610\,041$ keys) a sorted
+array would cost 23 page reads per lookup, a B-tree 3; a hash table would cost one
+probe, plus whatever the collision chain reads, and would lose the two properties
+the query path needs: the keys can be walked in order (postings intersect by
+merging sorted lists, sentences are addressed by id), and a range of keys can be
+read without a scan. The depth bound also makes a worst case finite and known in
+advance, which is what lets us report a mean \emph{and} a maximum for a whole
+query: a ladder over five rungs reads at most a small multiple of the depth plus
+the cell chains it touches, and never the file. We chose to pay two extra reads
+over a hash for the order, and we measured the cost rather than estimating it:
+Table~\ref{tab:access}.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Worst-case page reads for one lookup in a table of $M=5\,610\,041$ keys,
+by access method. The hash row is the one we did not implement.}
+\label{tab:access}
+\begin{tabular}{@{}p{3.3cm} r@{}}
+\toprule
+Method & Reads \\
+\midrule
+Linear scan (every leaf) & 82\,501 \\
+Sorted array, binary search & 23 \\
+Hash table, per probe (not built) & 1 \\
+B-tree, 68 per leaf & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/fig4_btree.pdf}
+\caption{Measured depth of the B-tree (circle) against the closed form of
+Eq.~\eqref{eq:depth} (line), from 1\,000 to 5\,000\,000 keys: depth 2 up to
+10\,000 keys and depth 3 from 100\,000 keys. Depth is the cold-cache page reads of
+one lookup.}
+\label{fig:btree}
+\end{figure}
+
+\subsection{What must be resident}
+
+A dense transformer keeps all its parameters in memory and touches all of them --- or
+all of those in the layers it evaluates --- per token; a kNN-LM keeps a datastore
+beside a network~\cite{knnlm}; an on-disk n-gram model keeps an index and pages the
+order tables~\cite{kenlm}. The Lexicon's resident set is one bounded page cache.
+Table~\ref{tab:resident} puts those choices side by side with only the numbers we
+measured; the transformer and kNN rows are statements of what their designs
+require, not measurements of ours. The distinction that matters is not
+``storage versus memory'' but \emph{what has to be in memory for a word to be
+predicted}: for the Lexicon, 256 pages, and if the cache is smaller than that, more
+reads, not fewer answers.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{What must be resident and what is read per step. Only the last three rows
+are measured in this repository; the others are what their designs require.}
+\label{tab:resident}
+\footnotesize
+\begin{tabular}{@{}p{1.85cm} p{4.05cm}@{}}
+\toprule
+System & Resident; cost per step \\
+\midrule
+Dense transformer LM & all parameters; one forward pass \\
+kNN-LM~\cite{knnlm} & network + datastore; one probe + LM pass \\
+Disk n-gram~\cite{kenlm} & index and page cache; order-table probes \\
+\midrule
+Lexicon raw bigram & 256 pages; 2.4 reads/word \\
+Lexicon ladder, $K=5$ & 256 pages; 14.4 reads/word \\
+Lexicon read-out & 256 pages; 51.7 reads/question \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the ladder, the file is read through the cache; on a cold pager the first word
+costs the reads that fill it and later words reuse pages. The 14.4 mean and 41
+maximum of Table~\ref{tab:wt2} were measured with the cache emptied before every
+position, so they are the cold end of the range. The question path is warmer in a
+sentence-mode model --- 51.7 mean reads per question over 37 questions, maximum
+158 --- because a question intersects several posting lists and reads each matched
+sentence's tokens; that is the reading of evidence, and it is bounded by
+\code{df\_max} and by the sentence store, not by the corpus size.
+
+\subsection{The hard drive}
+
+If a model is a sorted table and every access is a page, the medium that holds it
+is chosen by price, not by mechanism. At the prices of 24 December
+2026~\cite{ratiodb}, a 3.5-inch hard drive costs {\mbox{\$36.60}} per terabyte
+and an NVMe SSD {\mbox{\$129.49}} per terabyte, so a 405.1\,MB model --- the
+WikiText-2 ladder, the largest file we built --- costs about 1.5 cents on the hard
+drive and about 5.2 cents on the SSD (Table~\ref{tab:price}). Expressed per
+million training tokens stored, 197.4 bytes per token is about 0.7 cents on the
+hard drive. That is the sense in which a hard drive is enough: the knowledge of
+2.05 million tokens fits in a file whose price is a rounding error, and the file
+is queried by 14.4 page reads per word rather than by a forward pass.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Storage prices on 24 December 2026, 15:18 UTC~\cite{ratiodb}, and what
+the WikiText-2 model file (405.1\,MB) costs on each medium.}
+\label{tab:price}
+\footnotesize
+\begin{tabular}{@{}l r r@{}}
+\toprule
+Medium & \$/TB & Cost of 405.1\,MB \\
+\midrule
+HDD, 3.5-inch internal & 36.60 & \$0.0148 \\
+HDD, 3.5-inch external & 35.81 & \$0.0145 \\
+SSD, SATA & 108.29 & \$0.0439 \\
+SSD, external & 119.72 & \$0.0485 \\
+SSD, NVMe & 129.49 & \$0.0525 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/fig6_price.pdf}
+\caption{Price per terabyte on 24 December 2026 (bars) and the cost on the hard
+drive of the 405.1\,MB WikiText-2 model (\$0.015) and the 184.7\,MB Wikipedia model
+(\$0.007). Data: ratiodb.com/ssd, 15:18 UTC.}
+\label{fig:price}
+\end{figure}
+
+Three qualifications keep this from being a victory lap. First, a disk is slow at
+random reads in a way a page count does not show: this sandbox's measurements
+report the pager's cost, not a seek time, and the 0.046\,s per question of
+Section~\ref{sec:results} is wall-clock on a network-backed volume with an
+operating-system cache, not a device latency. A page count of 51.7 per question at
+three-millisecond seeks would be 155\,ms, which is not fast; at flash latencies it
+would be milliseconds. The number that transfers between devices is the page
+count, and we report only that as a property of the model. Second, the price
+advantage of the disk is a price, and prices moved in 2026: NAND contract prices
+were expected to fall 0--5\% quarter on quarter in the first quarter of 2027 with
+bit supply growing 25--30\% over the year~\cite{trendforce}, after a year in which
+memory prices rose sharply as capacity stretched and inventories ran low~\cite{edb}.
+If flash became as cheap per terabyte as disk, the choice of medium would vanish
+and the comparison would be between the file and a resident model, not between two
+media. Third, and most important, the energy counter-case against storage offload
+stands against the wager.
+
+\paragraph{The counter-case.} Kyung et al.\ measure the per-token energy of
+streaming a mixture-of-experts model from SSD and find it about an order of
+magnitude worse than keeping the weights in memory, estimating that flash energy
+per bit would need roughly an order of magnitude of improvement to close the
+gap~\cite{kyung}. Their argument does not depend on our data structure: it prices
+the \emph{bytes moved}, and a model whose only copy is on a drive must move bytes it
+would otherwise not move. We can put a number on our own case with their method and
+the NAND read-energy figure of KVNAND's table, 4.9\,pJ per bit~\cite{kvnand}:
+14.4 pages of 4\,KiB per predicted word is 472\,kbit, which at 4.9\,pJ/bit is
+about 2.3\,\textmu J per word, or about 8\,\textmu J per question at 51.7 pages,
+if every read went to flash and none was served by a cache. That is a derivation,
+not a measurement, and it is the most favourable reading of our own side; a
+resident model pays no drive read at all. What we can say is that the Lexicon's
+energy cost is bounded by the pages it reads and is small in absolute terms,
+because the table it reads is small; what we cannot say is that storage is cheaper
+than residency per token. The title's claim is about price, simplicity and a
+single file, not about energy, and the counter-case is the strongest published
+argument against a hard-drive-resident model. We leave it standing.
+
+\paragraph{Why we still chose it.} Because the alternative in the setting we care
+about --- a computer with a disk and two cores, no GPU --- is not a memory-resident
+transformer but no model at all. A file of 405\,MB, written in 15.9\,s from plain
+text and queried by a page count that does not grow with the corpus, is a model
+that fits in a category no neural system in the survey~\cite{survey} occupies: a
+language model whose entire inference path is reads of a file. Section~\ref{sec:results}
+says what quality that buys, and Section~\ref{sec:conclusion} says what would change
+our mind: a device-level latency measurement, a cheaper flash, or a question family
+on which the read-out generalises beyond statements present in the corpus.

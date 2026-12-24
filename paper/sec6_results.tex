@@ -1,0 +1,264 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Word-level perplexity on WikiText-2}
+
+The ladder is evaluated on the WikiText-2 validation set at a $20\,000$-word
+vocabulary, word level, punctuation as tokens, unknown marker as id 0. The
+perplexity of a truncation at order $K$ is computed over the file's bond table read
+in bulk, which is the same probabilities the paged model would return with an
+infinite cache; the page reads are measured separately, on the paged path with a
+cold 256-page cache before each of 400 sampled positions. Table~\ref{tab:wt2} and
+Figure~\ref{fig:ladder} give the result: the ladder improves monotonically with the
+order of the longest bond read, from 271.3 at $K=1$ to 194.8 at $K=5$, and every
+rung after the first buys less than the one before (65.4, 8.4, 1.6, 1.1 points). A
+raw bigram table over the same stream --- stored as the longest order, with raw
+counts and the same discounting --- reaches 237.5 in an 11.0\,MB file and 2.4 page
+reads per word. The $K=1$ ladder row is worse than the raw bigram because at that
+rung the order-1 table holds \emph{continuation} counts and backs off to the
+continuation unigram, which is the right construction for a lower order and the
+wrong one for the only order; the raw bigram is the same data held as the top
+order. We report both rather than choosing the flattering comparison: the table is
+worth 34 points, and the ladder is worth 43 more.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{WikiText-2 word-level validation perplexity at $V=20\,000$. Rows with
+$K<5$ truncate the same 405.1\,MB file at $K$ rungs (perplexity from the bulk
+load); the bigram row is the separate 11.0\,MB model. Reads are page reads per
+predicted word, cold 256-page cache, 400 sampled positions.}
+\label{tab:wt2}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l c c r r r r@{}}
+\toprule
+Model & $K$ & ppl & File MB & Bytes/token & Reads/word & Build s \\
+\midrule
+Raw bigram & 1 & 237.5 & 11.0 & 5.4 & 2.4 (2, 25) & 6.6 \\
+\midrule
+Ladder & 1 & 271.3 & 405.1 & 197.4 & --- & 15.9 \\
+Ladder & 2 & 205.9 & 405.1 & 197.4 & --- & 15.9 \\
+Ladder & 3 & 197.5 & 405.1 & 197.4 & --- & 15.9 \\
+Ladder & 4 & 195.9 & 405.1 & 197.4 & --- & 15.9 \\
+Ladder & 5 & \textbf{194.8} & 405.1 & 197.4 & 14.4 (12, 41) & 15.9 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/fig2_ladder.pdf}
+\caption{Perplexity against the longest bond read, $K$, on WikiText-2 validation
+($V=20\,000$). The dashed line is the raw bigram table, 237.5. Each rung is one more
+order read on the bond ladder of Eq.~\eqref{eq:ladder}.}
+\label{fig:ladder}
+\end{figure}
+
+The literature comparison is deliberately modest. Neural baselines on the same
+benchmark are reported far below 100\cite{wt2}, and we make no claim to approach
+them: a word-level perplexity of 194.8 at a $20\,000$-word vocabulary with unknown
+markers is the quality of a good smoothed n-gram model, nothing more. What we claim
+about this number is its cost: 14.4 page reads per predicted word on a cold cache,
+median 12, maximum 41; one 4\,KiB page per read; and a file of 405.1\,MB that is
+written in 15.9\,s from plain text on two cores. The 5.61 million bond keys and
+7.59 million cells of that file are what the 405.1\,MB holds; its 82\,744-page bond
+B-tree is 338.9\,MB of it (Table~\ref{tab:layout}).
+
+\subsection{Model variations}
+
+The parameters a user of the model can set at query time are the abstention
+threshold $\tau$, the longest inserted block \code{gapmax}, the document-frequency
+cut \code{df\_max} that keeps function words out of the posting intersection, and
+the function-word cut of the dictionary (the 100 most frequent types by default).
+Table~\ref{tab:ablation} varies them one at a time on the 37 capital questions and
+reports exact answers. The read-out is insensitive to $\tau$ between 0.3 and 0.5
+(both 37; raising it to 0.7 or 0.9 loses two, because a two-vote tally gives
+exactly 0.5), insensitive to \code{df\_max} across two orders of magnitude and to
+the function-word cut between 0 and 300; and sensitive to \code{gapmax}, which is
+the one rule the frames depend on: with no inserted block allowed, 10 of 37; with
+one or two tokens, 29; with three, 36; with five, 37. The gaps are words like
+``city'' in ``the capital city of france'' or ``hashemite kingdom of'' in the
+sentence for Jordan, and a rule that must be stated because a read-out with loose
+gaps was measured at 22/37 in an early prototype and was matching ``capital of
+maharashtra'' for many countries.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Ablations of the query read-out on the 37 capital questions (exact
+answers out of 37). One parameter varies at a time from the default
+$\tau=0.5$, \code{gapmax} 5, \code{df\_max} 60\,000, function-word cut 100.}
+\label{tab:ablation}
+\footnotesize
+\begin{tabular}{@{}l l@{}}
+\toprule
+Parameter & Exact answers \\
+\midrule
+$\tau$ 0.3/0.5/0.7/0.9 & 37/37/35/35 \\
+\code{gapmax} $=0$ & 10 \\
+\code{gapmax} 1/2/3/5 & 29/29/36/37 \\
+\code{df\_max} 200 to 60\,000 & 37 in all five \\
+Function-word cut 0 to 300 & 37 in all four \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The query read-out}
+
+With the Wikipedia sentence model and the plain lead-paragraph corpus, the read-out
+answers 37 of 37 capital questions exactly, with no abstention, mean confidence
+0.977 (the share of the winning word in the tally), 51.7 page reads per question on
+average and 158 at worst, and 0.046\,s wall-clock per question on average. The
+longest case is the hardest: Afghanistan takes 158 page reads because the sentence
+that states the capital also contains the frame words often enough that the
+intersection is large and many sentences must be read before the match. Figure
+\ref{fig:reads} shows the two distributions of page reads, per predicted word and
+per question, on the same axis.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/fig3_reads.pdf}
+\caption{Page reads, cold cache. Blue: the five-rung ladder per predicted word on
+WikiText-2 (400 sampled positions, mean 14.4). Red: the read-out per question on
+the Wikipedia model (37 questions, mean 51.7, maximum 158).}
+\label{fig:reads}
+\end{figure}
+
+Controls separate reading from guessing. Four questions whose subject has no
+statement in the corpus --- ``capital of Atlantis'', ``capital of Zorgland'',
+``colour of France'', ``capital of the Moon'' --- all abstain, with zero matched
+sentences (they still pay 23 to 88 page reads to establish that). A fifth,
+``Who is the king of Norway?'', does not abstain: the frame ``who is the of
+norway'' is found in a sentence of the corpus about a king numbered ``viii'', and
+the read-out returns \emph{viii} with confidence 1.00. It is wrong, and the
+confidence should not be read as a probability of correctness: it is the share of
+the tally, and a tally of one has share one. Table~\ref{tab:qa} lists the counts.
+The disagreement between the two controls --- four abstentions and one confident
+error --- is the honest summary of what a read-out can know: it knows what its
+sentences say, not whether the sentence answers the question.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{Read-out on the Wikipedia model, 37 capital questions and five controls.
+`Abst.' is abstained, `Reads' is page reads. All four controls with no statement
+in the corpus return no word; the Norway question returns a wrong word (``viii'')
+with confidence 1.00.}
+\label{tab:qa}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\begin{tabular}{@{}p{2.75cm} c c r@{}}
+\toprule
+Set & Exact & Abst. & Reads \\
+\midrule
+Capital questions (37) & 37 & 0 & 51.7 mean \\
+\quad Atlantis & --- & yes & 44 \\
+\quad Zorgland & --- & yes & 23 \\
+\quad colour of France & --- & yes & 85 \\
+\quad capital of the Moon & --- & yes & 88 \\
+\quad king of Norway & wrong & no & 183 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A dictionary-bound detail is worth recording. A second model built from the same
+corpus with a $50\,000$-word vocabulary (149.9\,MB, written in 30.2\,s) scores 36
+of 37 with one abstention, Botswana: its capital Gaborone is the 50\,631st most
+frequent type of the corpus and so falls just outside the dictionary, the
+look-up returns 0, and the read-out abstains. Raising the vocabulary to
+$80\,000$ makes Gaborone a word and the score 37/37. The model cannot answer with
+a word it has no id for; abstention there is not caution but inability, and that
+is the right behaviour.
+
+\subsection{Where the read-out fails}
+
+The 37/37 is a statement about frames that occur in the corpus, and it is easy to
+misread it as question answering. It is not. A control run makes the limit
+visible: we built a corpus in which the capital facts are written as question lines
+(``what is the capital of france? paris''), trained the ladder decoder on it, and
+asked the same 37 questions together with 8 that were held out of that training
+text. The ladder answered 29 of 29 of the frames it had seen verbatim and 0 of the 8
+held-out ones: it produced a full stop for Cuba, Denmark, Ghana, Japan, Malta,
+Norway, Sweden and Zambia --- the most likely single continuation of an unseen
+frame. That experiment is the honest reason the query path is a read-out over the
+plain corpus and not a generator over a question-augmented one. It also explains
+the Norwegian king: the read-out generalises to a different sentence, not to a
+different question.
+
+The frame rule is the whole generalisation. A question whose tokens do not appear,
+in order, in a single sentence of the corpus will be answered from whichever
+sentence shares most of its frame, or not at all; the ``colour of France'' control abstains
+although ``colour'' and ``France'' occur together in three sentences of the corpus:
+none of the three contains the frame's tokens in order, so no sentence matches. An earlier attempt read the corpus in the other
+direction --- matching reversed context to predict the previous word --- and was
+abandoned; the recorded lineage of attempts with their scores is in
+Appendix~\ref{app:attempts}. We report them because a query method that works on
+37 countries is only believable if one says what it does on the 38th.
+
+\subsection{The geometric reading is a shadow}
+
+Section~\ref{sec:hilbert} defines the Born read-out of the same counts. On the
+WikiText-2 validation positions used for that experiment (first 40\,000, vocabulary
+$30\,000$), the add-0.2 smoothed bigram reaches 443.2; the Born read-out alone
+reaches 58\,080.1; mixing the two as $\lambda p_{\text{bigram}}+(1-\lambda)p_{\text{Born}}$
+reaches 820.9 at $\lambda=0.3$, 597.9 at 0.5, 492.8 at 0.7, 450.0 at 0.85 and 437.2 at
+0.95. The last is a 1.4\% gain over the bigram alone, which is the most that can
+be said for the geometry: as a small reranker correction. As a reranker over the
+top-40 bigram candidates on 30\,000 positions, however, adding the cosine to the
+log-count lowers top-1 accuracy at every weight: 0.1882 at $\beta=0$, 0.1809 at
+2, 0.1423 at 5, 0.0924 at 10, 0.0637 at 20 (the target is inside the bigram list
+79.4\% of the time, and cosine alone puts it in the top 50 15.9\% of the time).
+Training the geometry instead of counting it --- a rank-64 log-bilinear model
+$\psi(c)^{\top}\phi(w)$ over the same bigram pairs, 6\,000 Adam steps of batch 256
+--- reaches 626.4 at step 1\,000, 436.7, 383.1, 362.1, 349.6, and 348.2 at step
+6\,000: better than the counted SVD by a factor of two in perplexity, and still
+worse than the 5-gram table's 194.8 by 79\%. (The final 348.2 is the last printed
+number of that run; its weight array failed to save with a stale file handle, so
+the matrix does not survive, only the log. An earlier checkpoint at step 1\,200
+exists. The number is reported as printed, and the comparison is not affected: no
+saving failure can improve a perplexity.)
+
+\begin{table}[!t]
+\centering
+\small
+\caption{The Hilbert-space reading of the same counts, on a $30\,000$-word
+vocabulary and the first 40\,000 validation positions. Born-only is Eq.~\eqref{eq:born};
+mixed is $\lambda$ on the smoothed bigram and $1-\lambda$ on Born. Different
+vocabulary and tokenisation from Table~\ref{tab:wt2}: these numbers are comparable
+to their own bigram row (443.2), not to 194.8.}
+\label{tab:geom}
+\begin{tabular}{@{}l r@{}}
+\toprule
+Read-out & Perplexity \\
+\midrule
+Smoothed bigram & 443.2 \\
+PPMI + SVD, Born only & 58\,080.1 \\
+Mixed, $\lambda=0.30$ & 820.9 \\
+Mixed, $\lambda=0.50$ & 597.9 \\
+Mixed, $\lambda=0.70$ & 492.8 \\
+Mixed, $\lambda=0.85$ & 450.0 \\
+Mixed, $\lambda=0.95$ & 437.2 \\
+Trained rank-64 log-bilinear & 348.2 \\
+\midrule
+Reference: 5-gram ladder (Table~\ref{tab:wt2}) & 194.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/fig5_geometry.pdf}
+\caption{The table and its shadows. Bars: the 5-gram ladder 194.8 and the raw
+bigram 237.5 from Table~\ref{tab:wt2}; the trained rank-64 geometry 348.2; the
+counted Born read-out 58\,080.1. The axis is logarithmic.}
+\label{fig:geom}
+\end{figure}
+
+The result is the one the Eckart--Young theorem predicts: the rank-128 SVD is the
+best low-rank approximation to the count matrix in Frobenius norm, and a decoder
+that must put probability on the right word out of $30\,000$ cannot be carried by a
+compressed shadow that has thrown away the high-rank part of the table. The
+temptation to call this a quantum model is real --- a state, an amplitude, a
+squared projection --- and the measurement says what it is worth: two orders of
+magnitude worse than the table. We report it as a measured property of the counts,
+not as a claim about quantum computing, of which none was used.

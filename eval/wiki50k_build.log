@@ -1,0 +1,10 @@
+tokenised 11.5s
+vocabulary 50000 of 311075 types
+encoded 13742136 tokens in 1119239 sentences 18.6s
+dictionary written 19.3s
+sentences written 19.7s
+postings written 9747766 cells 21.4s
+bonds k=1: 1518783 keys 29.7s
+bonds written 50008 keys 811897 cells 29.7s
+wrote data/wiki50k.lex: 149.9 MB in 30.2s
+model: data/wiki50k.lex keys 1 sentences 1119239 tokens 13742136

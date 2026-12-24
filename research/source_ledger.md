@@ -1,0 +1,81 @@
+# Source ledger — A Hard Drive Is All You Need
+
+Survey date: **2026-12-24**.  Every external number or claim in the paper has a row
+here.  Status: `verified` = the identifier was fetched and read on the date shown;
+`recorded` = carried in the project notes and not re-fetched on 2026-12-24.
+
+## A. Prior art — n-gram language models, smoothing, indices
+
+| id | source | identifier | what it says (as read) | status |
+|----|--------|-----------|------------------------|--------|
+| A1 | Kneser, Ney (1995), *Improved backing-off for m-gram language modeling*, ICASSP | doi:10.1109/ICASSP.1995.479394 | absolute discounting with continuation counts | recorded |
+| A2 | Chen, Goodman (1998), *An empirical study of smoothing techniques for language modeling*, Computer Speech & Language 13(4) | doi:10.1006/csla.1999.0128 | modified Kneser–Ney: three discounts D1,D2,D3 estimated from N1..N4, backoff weight with N3+ | recorded |
+| A3 | Heafield (2011), *KenLM: faster and smaller language model queries*, WMT | aclanthology.org/W11-2123 | n-gram models queried from disk; a reference point for word-level n-gram systems | recorded |
+| A4 | Liu et al. (2024), *Infini-gram: scaling unbounded n-gram language models to a trillion tokens* | arXiv:2401.17377 | suffix-array n-gram LM over trillion-token corpora; sparse count queries | verified (title, authors) |
+| A5 | Merity et al. (2016), *Pointer sentinel mixture models* (WikiText-2 benchmark) | arXiv:1609.07843 | the WikiText-2 word-level train/valid/test split used here | recorded |
+| A6 | Chelba et al. (2013), *One Billion Word Benchmark* | arXiv:1312.3005 | word-level perplexity convention (word vocabulary, unknown token) | recorded |
+
+## B. Prior art — associative and vector memory
+
+| id | source | identifier | what it says | status |
+|----|--------|-----------|--------------|--------|
+| B1 | Kanerva (1993), *Sparse distributed memory and related models*, IEEE TNN 4(2) | doi:10.1109/72.207608 | addresses as bit patterns; reading by Hamming distance; a memory of associations | recorded |
+| B2 | Plate (1995), *Holographic reduced representations*, IEEE TNN 6(3) | doi:10.1109/72.377968 | binding by circular convolution, superposition by addition | recorded |
+| B3 | Schlegel et al. (2021), *A comparison of vector symbolic architectures* | arXiv:2001.11797 | binding/superposition trade-offs across VSA families | recorded |
+| B4 | Khandelwal et al. (2020), *Generalization through memorization: nearest neighbour language models* | arXiv:1911.00172 | a datastore of context→next-word pairs read at query time (kNN-LM) | recorded |
+| B5 | Lample et al. (2019), *Large memory layers with product keys* | arXiv:1907.05242 | keys as a product of sub-keys; memory lookup as a two-stage search | recorded |
+| B6 | van Rijsbergen (2004), *The geometry of information retrieval* | CUP, ISBN 9780521836966 | the Hilbert-space formalism for retrieval; probability as squared projection | recorded |
+
+## C. The paper whose form this one follows
+
+| id | source | identifier | what it says | status |
+|----|--------|-----------|--------------|--------|
+| C1 | Vaswani et al. (2017), *Attention is all you need*, NeurIPS | arXiv:1706.03762 | the transformer; also the form and section order this paper follows | verified (structure read) |
+| C2 | Alyakin (2025), *"All You Need" is not all you need for a paper title* | arXiv:2512.19700 | the "… is all you need" title meme, counted | verified (title, author, date) |
+
+## D. Storage offload — the 2025–2026 record and its energy counter-case
+
+| id | source | identifier | what it says | status |
+|----|--------|-----------|--------------|--------|
+| D1 | Alizadeh et al. (2023), *LLM in a flash: efficient LLM inference with limited memory* | arXiv:2312.11514 | weights streamed from flash; windowing and row-column bundling to cut flash reads | verified (title) |
+| D2 | *FlexInfer: breaking memory constraint via flexible and efficient offloading for on-device LLM inference* | arXiv:2503.03777 | layer-level offload scheduling with prefetch | verified (title, date 4 Mar 2025) |
+| D3 | *Dual-Blade: dual-path NVMe-direct KV-cache offloading for edge LLM inference* | arXiv:2604.26557 | KV cache offloaded to NVMe | verified (title, date 29 Apr 2026) |
+| D4 | *LoomKV: lossless KV cache compression from GPU memory to SSD for LLM serving* | arXiv:2611.32954 | KV cache compressed to SSD | verified (title, date 24 Nov 2026) |
+| D5 | Kyung et al. (2025), *SSD offloading for LLM mixture-of-experts weights considered harmful in energy efficiency* | arXiv:2508.06978 | per-token energy of SSD offload is about an order of magnitude worse than memory residency; flash energy per bit would need roughly an order of magnitude improvement to close it | verified (title, author, date 9 Aug 2025) |
+| D6 | *KVNAND: efficient on-device LLM inference using DRAM-free in-flash computing* | arXiv:2512.03608 | NAND read energy ≈ 4.9 pJ/bit against LPDDR5X ≈ 7 pJ/bit in their table; compute in flash | verified (title) |
+| D7 | Chowdhury (2026), *I/O for LLM inference: a survey of storage and memory bottlenecks*, Artificial Intelligence Review 59:231 | doi:10.1007/s10462-026-11651-1 (published 24 Jul 2026) | the survey of the field this paper sits beside; single author (Rajarshi Chowdhury, seen on the publisher page in search) | verified (title, date, DOI, author) |
+| D8 | TrendForce press release, 19 Nov 2026, *NAND Flash prices set to decline in 2027…* | trendforce.com/presscenter/news/20261119-13314.html | 1Q27 NAND contract prices −0–5% QoQ; 2027 bit supply +25–30% | verified (title, date) |
+| D9 | Singapore EDB, *The AI boom has made memory chips the star of the show* (updated 23 Dec 2026) | edb.gov.sg news-and-insights | memory prices up sharply as capacity is stretched and inventories run low | verified (page, date) |
+| D10 | ratiodb.com/ssd, prices as of 24 Dec 2026 15:18 UTC | ratiodb.com/ssd | HDD 3.5" internal $36.60/TB; SSD NVMe $129.49/TB; SSD SATA $108.29/TB; SSD external $119.72/TB | verified (page) |
+
+## E. What was measured in this repository (the numbers the paper quotes)
+
+| id | result | file | date |
+|----|--------|------|------|
+| E1 | WT2 word-level ppl, 20k vocabulary: raw bigram 237.5; ladder K=1 271.3, K=2 205.9, K=3 197.5, K=4 195.9, K=5 194.8 | eval/wt2_results.json, eval/wt2_bigram_results.json | 2026-12-24 |
+| E2 | WT2 model file: 405.1 MB, 5 610 041 keys, 7 590 292 cells, 197.4 bytes per training token, built in 15.9 s | eval/wt2_results.json | 2026-12-24 |
+| E3 | Cold-cache page reads per predicted word: mean 14.4, median 12, max 41 (400 sampled positions) | eval/wt2_results.json | 2026-12-24 |
+| E4 | Simple Wikipedia lead corpus: 1 119 239 sentences, 13 742 136 tokens, 80 000-word dictionary | data/_wiki_build.log | 2026-12-24 |
+| E5 | Query read-out on 37 capital questions with the plain corpus (no question lines): 37/37 exact; mean 51.7 page reads, max 158; mean 0.046 s per query | eval/qa_results.json | 2026-12-24 |
+| E6 | Controls: 4 questions with no statement in the corpus all abstain; one question outside the corpus's frame family ("Who is the king of Norway?") answers wrongly with confidence 1.0 — reported, not hidden | eval/qa_results.json | 2026-12-24 |
+| E7 | Ablations: tau 0.3/0.5→37, 0.7/0.9→35; gapmax 0→10, 1→29, 3→36, 5→37; df_max 200…60000→37; function-word cut 0…300→37 | eval/qa_results.json | 2026-12-24 |
+| E8 | B-tree depth: 2 at 1k–10k keys, 3 at 100k–5M keys (68 entries per leaf, 341 children per node); cold reads = depth | eval/btree_depth.json | 2026-12-24 |
+| E9 | Geometry negative result: rerank top-1 0.188→0.063 as the cosine weight rises; cosine top-50 recall 0.159 | prototype/rerank_check.py | 2026-12-24 |
+| E10 | Trained rank-64 geometry (bigram log-bilinear): 626.4 → 348.2 ppl over 6000 steps; the table's 5-gram ladder is 194.8 | prototype/learn_long.log | 2026-12-24 |
+| E11 | Counted PPMI+SVD geometry (k=128, 30k vocabulary): smoothed bigram 443.2; Born-only 58 080.1; mixed λ 0.30 820.9, 0.50 597.9, 0.70 492.8, 0.85 450.0, 0.95 437.2 | eval/geometry_sphere.log | 2026-12-24 |
+| E12 | Question-augmented ladder control: 29/29 frames seen in its training text, 0/8 held out | eval/qa_augmented.log | 2026-12-24 |
+| E13 | V=50 000 model of the same corpus: 149.9 MB, build 30.2 s, 36/37 with Botswana abstaining; Gaborone is type rank 50 631 | eval/wiki50k_build.log, eval/wiki50k_qa.log | 2026-12-24 |
+
+## F. Data and corpus construction
+
+| id | what | source / file | status |
+|----|------|---------------|--------|
+| F1 | WikiText-2 word-level train/valid/test | raw.githubusercontent.com/pytorch/examples/main/word_language_model/data/wikitext-2/ | recorded |
+| F2 | Simple Wikipedia dump (lead paragraphs; 286 687 lines, 69.6 MB, 1 119 239 sentences, 13 742 136 tokens) | dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-pages-articles.xml.bz2, parsed by tools/parse_simplewiki.py into data/simplewiki.txt; the lead file was extracted from it (each line a prefix of the parsed article, capped at 800 characters) by an unscripted step on 2026-12-24; raw dump (362 MB) deleted after parsing | recorded |
+
+Notes on the survey (2026-12-24): (i) arXiv:2603.16428 was re-read and is
+"An Efficient Heterogeneous Co-Design for Fine-Tuning on a Single GPU" (17 Mar 2026),
+not a KV-cache placement memo as earlier noted; it is not cited. (ii) For D2, D3, D4
+and D6 the author list was not recorded in the ledger; the paper's bibliography
+gives title and date only. (iii) D9 (Singapore EDB) is quoted qualitatively only;
+its percentage figures were not re-read.

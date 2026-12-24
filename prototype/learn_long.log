@@ -1,0 +1,13 @@
+step 1000 ppl 626.4 105s
+step 2000 ppl 436.7 217s
+step 3000 ppl 383.1 339s
+step 4000 ppl 362.1 556s
+step 5000 ppl 349.6 698s
+step 6000 ppl 348.2 871s
+final ppl 348.2
+Traceback (most recent call last):
+  File "/run/csi/mount-root/nas/eab0d61a99b6696edb3d2aff87b585e8/lexicon/prototype/learn_long.py", line 38, in <module>
+  File "/usr/local/lib/python3.11/dist-packages/numpy/lib/_npyio_impl.py", line 568, in save
+    file_ctx = open(file, "wb")
+               ^^^^^^^^^^^^^^^^
+OSError: [Errno 116] Stale file handle: 'prototype/phi_learned.npy'

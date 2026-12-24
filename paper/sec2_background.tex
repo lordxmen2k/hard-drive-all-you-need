@@ -1,0 +1,63 @@
+\section{Background}
+\label{sec:background}
+
+\paragraph{Counts, smoothing, indices.} A word-level language model assigns a
+probability to a word given its context. Absolute discounting and its Kneser--Ney
+form remap the counts by subtracting a discount and passing the mass to a
+lower-order context built from continuation counts~\cite{kn95}; the modified form
+estimates three discounts from the numbers of n-grams seen once, twice and three or
+more times, and fixes the backoff weights from those same statistics~\cite{chen98}.
+KenLM showed that such models can be queried efficiently from disk rather than
+held in memory~\cite{kenlm}, and Infini-gram has pushed the same idea to a suffix
+array over a trillion tokens, so that counts are read from an index whose size is
+the corpus~\cite{infini}. The benchmark we use for the ladder is WikiText-2, a
+word-level split of Wikipedia articles~\cite{wt2}; the word-level perplexity
+convention, with a fixed vocabulary and an unknown token, is the one of the One
+Billion Word Benchmark~\cite{obw}.
+
+\paragraph{Addressing by content.} Sparse distributed memory stores items at
+addresses and reads them by the Hamming distance to a probe, so that a memory is
+addressed by what one knows, not by where one put it~\cite{kanerva93}. Holographic
+reduced representations bind a role and a filler by circular convolution and
+superpose by addition, so that a structure is read out by approximate
+inversion~\cite{plate95}; the vector-symbolic literature compares the binding and
+superposition trade-offs across families~\cite{vsa}. Nearest-neighbour language
+models keep an explicit datastore of context--next-word pairs and read it at query
+time~\cite{knnlm}; product-key memories look up a sparse address in two
+stages~\cite{prodkeys}. Van Rijsbergen's reading of information retrieval in a
+Hilbert space is the classical place where probability is a squared projection and
+retrieval is geometric~\cite{vrg}. Our bond table is a hash table of contexts, not
+a neural memory; we mention the associative-memory lineage because the design
+question --- should a context be stored with its continuation list, or be the key
+of an entry in a shared table? --- is the one those systems answer.
+
+\paragraph{Storage behind the model.} The 2023--2026 record treats storage as a
+place weights and caches can live when memory is short. LLM in a
+flash~\cite{flash} streams weights from flash with windowing and row--column
+bundling to cut the reads; FlexInfer schedules layer-level offload with
+prefetch~\cite{flexinfer}; Dual-Blade moves a KV cache to NVMe over a direct
+path~\cite{dualblade}; LoomKV compresses a KV cache from GPU memory to
+SSD~\cite{loomkv}; KVNAND proposes computing inside the flash package with no
+DRAM at all~\cite{kvnand}. A survey of the field collects the memory and I/O
+bottlenecks together~\cite{survey}. Against the enthusiasm stands one measured
+objection: Kyung et al.\ find the per-token energy of SSD offload for
+mixture-of-experts weights about an order of magnitude worse than memory
+residency, and estimate that flash energy per bit would need roughly an order of
+magnitude of improvement to close the gap~\cite{kyung}. The prices we use to cost
+our file are those of 24 December 2026~\cite{ratiodb}: a 3.5-inch hard drive at
+{\mbox{\$36.60}} per terabyte against {\mbox{\$129.49}} per terabyte for an NVMe
+SSD. NAND contract prices were expected to fall 0--5\% quarter on quarter in the
+first quarter of 2027 while bit supply grew 25--30\%~\cite{trendforce}, after a
+2026 in which memory prices rose sharply as capacity was stretched and
+inventories ran low~\cite{edb}. A file's cost, unlike a residency requirement's,
+is a number that moves with that market.
+
+\paragraph{The gap this paper fills.} N-gram systems read from an index but
+report perplexity, not pages read; storage offload papers report latency and
+energy but keep the model a network whose mechanism is arithmetic; and the
+question of \emph{reading an answer out of a plain corpus} without writing the
+questions into the corpus has usually been answered by either a template in code or
+a fine-tune. The Lexicon puts the three together and states the cost in the one
+unit that transfers: pages. It also reports a geometry that fails, because the
+same counts admit a Hilbert-space reading and it is easy to mistake that reading
+for the model.

@@ -1,0 +1,111 @@
+% A Hard Drive Is All You Need
+% Two-column manuscript.  Build: sh build/build.sh
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[letterpaper,left=1.5in,right=1.5in,top=1in,bottom=1in,columnsep=0.3in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period,hypcap=false}
+\setlist{nosep,leftmargin=1.2em}
+
+% Section heads set like the paper whose form this one follows: bold, roman numerals off.
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\small\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{11pt plus 3pt minus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt minus 2pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt plus 2pt minus 2pt}{2pt}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\ppl}{\mathrm{ppl}}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.05}
+
+\begin{document}
+
+\twocolumn[{
+\begin{center}
+{\LARGE\bfseries A Hard Drive Is All You Need:\\[2pt]
+A Word-Level Language Model Built from\\[2pt]
+a Dictionary, Its Associations, and a B-Tree\par}
+\vspace{1.1em}
+{\large Gerald Enrique Nelson Mc Kenzie}\\[3pt]
+{\normalsize Tico Internet LLC}\\[3pt]
+{\small 2026 \quad\quad DOI: 10.5281/zenodo.25613414 \quad\quad Apache License 2.0}\\[1pt]
+{\small \url{https://github.com/lordxmen2k/hard-drive-all-you-need}}
+\end{center}
+\vspace{0.7em}
+\begin{center}
+\begin{minipage}{4.55in}
+\small
+\noindent\textbf{Abstract}\\[2pt]
+The dominant language models hold their knowledge in parameters that have to be
+resident and in arithmetic that has to be run. We describe a word-level language
+model that is a file. A corpus is streamed once in a single pass; one file is
+written; the file is queried by reading 4\,KiB pages. The model is a dictionary
+held as a compact trie on pages, a \emph{bond} --- a 64-bit rolling address of a
+context of $k$ words, writable and readable without a model --- with a capped
+list of the words that follow it, a posting list from each word to the sentences
+that contain it, and one B-tree that indexes all of it. Words are decoded by a
+modified Kneser--Ney ladder over the rungs of the bond table; a question is
+answered by fitting its remaining tokens as a frame onto the model's own
+sentences and reading out the word in the hole. Trained on WikiText-2 in 15.9\,s
+on two CPU cores, the model file is 405.1\,MB and reaches 194.8 word-level
+perplexity at a 20\,000-word vocabulary (a raw bigram over the same data: 237.5);
+the ladder costs 14.4 page reads per predicted word on a cold cache. A 184.7\,MB
+model of Simple Wikipedia answers 37 of 37 capital questions from the plain
+corpus, with no question lines in the training text and no template in the code,
+in 0.046\,s and 51.7 page reads per question. We also report what fails: a
+question outside the corpus's frame family is answered wrongly with confidence
+1.00; the ladder alone answers no held-out question of a family seen verbatim in
+its training text (0/8); and a Hilbert-space reading of the same counts is the
+table's low-rank shadow, not a decoder (58\,080 perplexity Born-only, 348.2 for a
+trained rank-64 geometry, against 194.8 for the table). The title is a wager
+about price and simplicity, not a claim of quality: at the storage prices of
+24 December 2026 the WikiText-2 model costs 1.5 cents on a hard drive. We state
+the energy counter-case against that wager and leave it standing.
+\end{minipage}
+\end{center}
+\vspace{0.9em}
+}]
+
+\input{sec1_introduction}
+\input{sec2_background}
+\input{sec3_architecture}
+\input{sec4_why}
+\input{sec5_training}
+\input{sec6_results}
+\input{sec7_conclusion}
+
+\section*{Acknowledgements}
+Sections~\ref{sec:intro}--\ref{sec:conclusion} follow the order of the paper named in
+Vaswani et al.~\cite{vaswani} --- introduction, background, model architecture, why
+this design, training, results, conclusion --- and the title follows the meme
+studied by Alyakin~\cite{meme}. The data are public: WikiText-2 from Merity et
+al.~\cite{wt2} and the lead
+paragraphs of the Simple English Wikipedia dump, written by Wikimedia contributors
+under CC BY-SA. The measurements were taken on a CPU-only sandbox with NumPy,
+SciPy and Matplotlib; no GPU and no deep-learning framework were used. No external
+funding. Everything in the repository, including this paper's source and the code
+that produces every number quoted here, is under Apache-2.0. Seven answers in this
+paper are negative results about the authors' own design and are reported because
+they bound what the design can be claimed to be.
+
+\input{refs}
+\input{appendix}
+
+\end{document}

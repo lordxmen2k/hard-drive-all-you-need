@@ -1,0 +1,11 @@
+A nnz 606875 1.5s
+ppmi nnz 606875 1.5s
+svd 8.2s s[0..3] [353.39093 291.1528  233.37524] s[-1] 85.73982
+bigram ppl 443.2
+born-only ppl 58080.1 22.9s
+lam=0.30 mixed ppl 820.9 35.1s
+lam=0.50 mixed ppl 597.9 47.7s
+lam=0.70 mixed ppl 492.8 60.0s
+lam=0.85 mixed ppl 450.0 72.7s
+lam=0.95 mixed ppl 437.2 88.2s
+done

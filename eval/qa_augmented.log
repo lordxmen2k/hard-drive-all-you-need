@@ -1,0 +1,12 @@
+lines 286810 -> 286786
+built 0s
+HOLDOUT cuba       exp havana     got .                FAIL
+HOLDOUT denmark    exp copenhagen got .                FAIL
+HOLDOUT ghana      exp accra      got .                FAIL
+HOLDOUT japan      exp tokyo      got .                FAIL
+HOLDOUT malta      exp valletta   got .                FAIL
+HOLDOUT norway     exp oslo       got .                FAIL
+HOLDOUT sweden     exp stockholm  got .                FAIL
+HOLDOUT zambia     exp lusaka     got .                FAIL
+trained countries 29/29 ; held out 0/8
+EXIT=0

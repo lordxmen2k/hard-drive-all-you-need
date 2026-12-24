@@ -1,0 +1,216 @@
+\section{Model Architecture}
+\label{sec:arch}
+
+The model is one file. Its page 0 is a JSON header; the pages after it are, in
+order, a mark per word, the word strings and their offsets, a trie, the token
+array, a sentence B-tree, the posting cells and their B-tree, the backing
+distribution, the bond cells and their B-tree. Every table is the same B-tree, one
+node per 4\,KiB page, built by sorting the entries and writing the leaves and then
+the levels above them. Nothing is computed at query time that is not an index
+lookup, an intersection or a tally. Figure~\ref{fig:model} shows the parts and
+Table~\ref{tab:layout} in the appendix gives their measured sizes in both models we
+trained.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_model.pdf}
+\caption{The model file and its parts. All three tables are one B-tree of 4\,KiB
+pages (68 entries per leaf, 341 children per node); the pager counts every page it
+reads, and a bounded page cache (default 256 pages, 1\,MiB) is the only memory the
+model keeps resident between reads. Detailed figures for both trained models are in
+Table~\ref{tab:layout}.}
+\label{fig:model}
+\end{figure*}
+
+\subsection{The dictionary}
+\label{sec:dictionary}
+
+Text is tokenised at the word level: a word is a run of letters, digits and
+internal apostrophes or hyphens, case preserved; punctuation marks are tokens of
+their own and are given ids above the vocabulary. The vocabulary is the $V$ most
+frequent types of the corpus that are not a literal unknown marker
+($V=20\,000$ for WikiText-2, $80\,000$ for the Wikipedia model). Each type has an
+id $1\dots V$, and every id has a 64-bit \emph{mark}: a pseudo-random number drawn
+once by the builder from a seeded generator and stored in the file. Unknown words
+map to id 0; punctuation maps to an id above $V$ depending on the mark.
+
+The dictionary is a trie over characters stored as four flat \code{uint32} arrays
+--- characters, first child, next sibling, terminal id --- each an ordinary region
+of pages. Looking up a word walks one node per character, reading the page that
+holds each node; the terminal id of the last character is the word's id, and the
+id addresses the word's mark. An out-of-vocabulary word walks the trie to a missing
+edge and returns 0, which costs the same pages as a hit and is how the model
+learns that it does not know a word. The word strings themselves are only needed
+for output: an id is the address of its terminal node.
+
+\subsection{Bonds and the ladder}
+\label{sec:bonds}
+
+A context of $k$ words is addressed by a \emph{bond},
+\begin{equation}
+B_k(t) \;=\; \operatorname{salt}(k)\;\oplus\;\bigoplus_{i=0}^{k-1}
+\operatorname{rotl}\big(m(w_{t-i}),\,i\big),
+\label{eq:bond}
+\end{equation}
+where $\operatorname{rotl}(x,i)$ rotates a 64-bit word left by $i$ bits,
+$m(\cdot)$ is the mark of a word, and $\operatorname{salt}(k)$ is a distinct
+constant per order. The bond is rolling and nested: the bond of the last $k-1$
+words is
+\begin{equation}
+\begin{split}
+B_{k-1}(t) \;=\;& B_k(t)\;\oplus\;\operatorname{rotl}(m(w_{t-k+1}),k-1)\\
+&\oplus\;\operatorname{salt}(k)\;\oplus\;\operatorname{salt}(k-1),
+\end{split}
+\label{eq:roll}
+\end{equation}
+so a decoder running down the orders $K,K-1,\dots,1$ never recomputes a context;
+it drops the oldest word from the bond it has and looks the shorter address up.
+The bond is 64 bits wide over every order, so the keys of all orders live in one
+key space and one B-tree; a collision between two contexts is possible in
+principle, at the birthday bound for $64$ bits, and would merge two continuation
+lists. None was observed; the design accepts it as a table collision, not a model
+failure, because the same word id keeps its mark and the same context always
+produces the same bond.
+
+The \emph{bond table} stores, for each key of each order, a capped list of cells
+$(w,c)$ --- the word that follows, the count --- sorted by word id so that a cell
+can be found inside a key, and thirteen 32-bit fields in the B-tree entry: cell
+offset, number of cells, total count, number of cells seen once, twice, at least
+three times, four edge fields for cells the cap evicted, and the kind of count
+(raw or continuation). For the longest order the counts are raw counts; for every
+shorter order they are continuation counts (the number of distinct predecessors
+of the pair), which is the modified Kneser--Ney construction. The cap is a build
+parameter ($100\,000$ for the WikiText-2 model, $64$ for the Wikipedia model);
+cells beyond the cap are not stored, and their number and count mass are kept in
+the four eviction fields so that the discounted mass can still be returned to the
+lower order.
+
+Discounts are global per order, not per key: from the corpus totals $N_1,\dots,N_4$
+of the counts of counts the builder computes
+\begin{equation}
+\begin{split}
+Y&=\frac{N_1}{N_1+2N_2},\qquad D_1=1-2Y\frac{N_2}{N_1},\\
+D_2&=2-3Y\frac{N_3}{N_2},\qquad D_3=3-4Y\frac{N_4}{N_3},
+\end{split}
+\label{eq:D}
+\end{equation}
+floored at $0.05,0.1,0.1$ for the three regimes and written into the header. In a
+first version the discounts were computed per key; the ladder was not monotone and
+some keys got a discount above their own count. The global form is the one that
+works and it is nine numbers in the header.
+
+The \emph{ladder decoder} reads rungs from $1$ up to $K$, the longest order that
+exists in the file. Start from the backing distribution $p_0$: the unigram
+continuation counts, i.e.\ the number of distinct words that precede each word in
+the corpus, punctuation included, normalised to sum to one. For each rung $r$, if
+the bond exists with total count $N$ and stored cells $(w_i,c_i)$, set
+\begin{equation}
+\begin{split}
+p(w) &\;\leftarrow\; \gamma_r\,p(w)\;+\;\frac{\max(c(w)-D_{c(w)},0)}{N},\\
+\gamma_r &\;=\; \frac{D_1n_1+D_2n_2+D_3n_{3+}+E}{N},
+\end{split}
+\label{eq:ladder}
+\end{equation}
+where $n_1,n_2,n_{3+}$ count the stored cells in the three regimes, $D_{c}$ is
+$D_1,D_2,D_3$ by count, and $E$ is the sum of the discounted counts of the evicted
+cells, $E=ev_1(1-D_1)+ev_2(2-D_2)+ev_4-ev_3D_3$. If the bond is absent the rung is
+simply skipped. The recursion is linear in $p$ and touches only the cells of the
+rung: it costs one bond lookup and one cell read per rung, which is the cost we
+measure in Section~\ref{sec:results}. Nothing about the ladder is learned by
+gradient descent; the counts and the nine discounts are the whole model.
+
+\subsection{The storage engine}
+\label{sec:storage}
+
+Pages are 4\,KiB. A B-tree leaf holds a one-byte type, a count, and up to 68
+entries of 60 bytes each (an 8-byte key and thirteen 4-byte fields); an internal
+node holds a type, a count, and up to 341 pairs of an 8-byte key and a 4-byte
+child page. The tree is written bottom-up from the sorted entries, so it is
+perfectly packed except for its last leaf, and its depth is deterministic:
+\begin{equation}
+d(M) \;=\; 1+\left\lceil\log_{341}\!\left(\frac{M}{68}\right)\right\rceil,
+\label{eq:depth}
+\end{equation}
+which is 2 for $M\le 10\,000$ and 3 for $M$ from 100\,000 to 5.5 million. A lookup
+follows one child per level and binary-searches the leaf, so its cost in page reads
+is exactly the depth, cold cache; the same tree indexes sentences (key: sentence
+id), postings (key: word id) and bonds (key: bond). A pager in front of the file
+keeps at most 256 pages (1\,MiB) in a dictionary-ordered cache, counts every
+\code{page()} call as a read or a hit, and exposes the count; the measurements
+below reset the counter and empty the cache before each query. The pager does not
+know what a page contains, and every access in the model goes through it, which is
+why a page-read count is a property of the data structure and not of a device.
+
+Sentences and postings serve the query decoder. A sentence is stored once in a
+token array (2-byte ids when $V+20<65\,535$, 4-byte ids otherwise) and addressed
+by a B-tree entry giving its start and length. A posting is the sorted list of
+sentence ids containing a word, stored as cells of 4 bytes with a B-tree entry per
+word giving offset and length; the Wikipedia model has $9\,905\,257$ such cells for
+$13\,742\,136$ tokens. Building postings, sentences and the bond table is one
+pass of sorting and counting over the token stream; the file is written page by
+page as the regions are filled and page 0 is rewritten last with the header.
+
+\subsection{The query decoder}
+\label{sec:query}
+
+The decoder is a read-out, not a generator, and it is generic in the sense that
+matters here: it has never seen a question template. It is given the question as
+text, normalises case, tokenises it with the same tokeniser, and turns each token
+into an id ($0$ if the dictionary does not have it). Then, for each position $h$ in
+turn, it treats token $h$ as the \emph{hole} and the remaining tokens, in order,
+as the \emph{frame}. The frame must be found inside one of the model's sentences
+as an ordered subsequence with the following rules, which were fixed before the
+evaluation and not tuned on it: the tokens must appear in the frame's order; at
+most one inserted block is allowed inside the span, of at most \code{gapmax}
+tokens (default 5); a punctuation token inside the span makes the match invalid (a
+frame may not jump over a comma or a full stop); and if the last two frame tokens
+are not adjacent, the second-to-last must occur inside the inserted block (so that
+a repeated complement chain is the only excuse for a gap at the end).
+
+Candidates are found by intersecting the posting lists of the frame's words,
+rarest first, dropping the words whose document frequency exceeds \code{df\_max}
+(60\,000) after the first, and reading only the sentences in the intersection. If
+a frame word is not in the dictionary, its posting list is empty and the frame
+contributes nothing; a hole token outside the dictionary is harmless, a frame
+token outside it forces abstention. For each candidate sentence the frame is
+matched; if it matches, the word in the slot is read from the sentence's flank: for
+a hole at the beginning, walk back from the first frame token skipping commas and
+parenthesised spans, and take the first content word (a word of id above the
+function-word cut, the 100 most frequent types of the corpus) that is not itself a
+frame word; for a hole at the end, take the first content word after the last
+frame token; for a hole in the middle no slot word is taken, the sentence still
+counts as a hit. The slot words are tallied; the answer is the most frequent, its
+\emph{confidence} is its share of the tally, and the model \emph{abstains} if that
+share is below $\tau$ (default $0.5$) or if no sentence matched at all. The first
+hole that yields any matched sentence is used and the search stops there.
+
+That is the whole decoder. There is no list of question words in the code, no
+lookup keyed on ``capital of'', and no question-shaped line in the training file:
+what matches is the model's own sentence, and what is returned is a word that
+stood next to it.
+
+\subsection{A Hilbert-space reading of the same table}
+\label{sec:hilbert}
+
+The counts define an inner product, so they can be read geometrically. Let $A$ be
+the matrix of bigram counts over a $30\,000$-word vocabulary; let
+$P=\max(0,\mathrm{PMI}(A),0)$ be its positive pointwise mutual information matrix,
+and let $P\approx U S V^{\top}$ be its best rank-128 approximation. Set
+$\phi(w)=\sqrt{S}\,v_w/\|\cdot\|$ and $\psi(c)=\sqrt{S}\,u_c/\|\cdot\|$. Then the
+amplitude of reading word $w$ in context $c$ is the cosine
+$\langle\psi(c),\phi(w)\rangle$, and the Born rule makes it a distribution,
+\begin{equation}
+P(w\mid c) \;=\; \frac{|\langle\psi(c),\phi(w)\rangle|^{2}}
+{\sum_{w'}|\langle\psi(c),\phi(w')\rangle|^{2}} .
+\label{eq:born}
+\end{equation}
+This is the reading one is tempted to call quantum: a state, an amplitude, a
+squared projection~\cite{vrg}. It is entirely classical arithmetic over the same
+count table, and Section~\ref{sec:results} reports how it performs as a decoder,
+which is badly. We keep it in the architecture section because it is a property of
+the table, not a model of our own: the SVD is the best low-rank approximation of
+the count matrix in Frobenius norm (Eckart--Young), so the geometry is a
+compressed shadow of the table and can never hold more than the table; at rank
+128 over $30\,000$ words it holds far less than the rungs hold at order 5. No
+quantum hardware was used, no speed-up is claimed, and the word ``quantum'' in
+this paper names a formalism only.

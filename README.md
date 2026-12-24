@@ -1,0 +1,102 @@
+# A Hard Drive Is All You Need
+
+**A Word-Level Language Model Built from a Dictionary, Its Associations, and a B-Tree**
+
+Gerald Enrique Nelson Mc Kenzie · Tico Internet LLC · 2026 · Apache License 2.0 ·
+DOI [10.5281/zenodo.25613414](https://doi.org/10.5281/zenodo.25613414)
+
+One repository, four things: the **paper** (`paper/`, built to
+`output/hard-drive-all-you-need.pdf`), the **model** (`lexicon/`), the **measurements**
+(`tools/`, `eval/`), and the **tests** (`tests/`).
+
+## What it is
+
+A language model that is a file.  A corpus is streamed once; one file is written; the file
+answers questions and predicts words by reading pages.
+
+- the **dictionary** is a compact trie on pages; a word is the address of its terminal node;
+- a word has a 64-bit **mark**; a context of k words is a **bond** (rotated marks XORed with
+  an order salt) that is rolling and nested, so every shorter context is derived, not looked up;
+- the **associations** are cell chains: for each bond, the capped list of words that follow it
+  (the bond table); for each word, the sorted list of sentences that contain it (the posting
+  table); for each sentence, its token span (the sentence table);
+- one **B-tree** indexes them all: 68 entries per 4 KiB leaf, 341 children per node, so a
+  lookup is `1 + ceil(log_341(M/68))` page reads (3 at 5.6 million keys), and the pager counts
+  every page it reads;
+- the **ladder decoder** is modified Kneser–Ney run down the rungs of the bond ladder;
+- the **query decode** is a frame read-out: one token of the question is the hole, the rest
+  is a frame matched against the model's own sentences, and the word in the hole is read from
+  the sentence flank.  No question templates are in the code: the training file is plain text.
+
+## Quick start
+
+```sh
+# 1. train a model on a text file (one streaming pass, no GPU)
+python3 -m lexicon.train --corpus data/simplewiki_lead.txt --out data/wiki.lex \
+       --mode sentence --vocab 80000 --orders 1 --cap 64
+
+# 2. ask the model file
+python3 -m lexicon.ask --model data/wiki.lex "What is the capital of France?" --evidence
+#   What is the capital of France? -> paris  (confidence 1.00, 1 sentences read, 227 page reads, 0.034s)
+#       [4905] paris ( nicknamed the " city of light " ) is the capital city of france , ...
+
+# 3. word-level perplexity on WikiText-2
+python3 -m lexicon.train --corpus data/wt2_train.txt --out data/wt2.lex \
+       --mode stream --vocab 20000 --orders 1,2,3,4,5 --cap 100000
+python3 tools/eval_wt2.py data/wt2.lex
+
+# 4. the measurements, the tests
+python3 tools/eval_qa.py
+python3 -m pytest tests/ -q
+
+# 5. the paper (gates the manuscript against eval/, builds the PDF, verifies it)
+sh build/build.sh          # or: make paper
+```
+
+## Measured
+
+| what | number | file |
+| --- | --- | --- |
+| WikiText-2 word-level ppl, 20k vocabulary | raw bigram 237.5; ladder K=1 271.3, K=2 205.9, K=3 197.5, K=4 195.9, **K=5 194.8** | `eval/wt2_results.json` |
+| WT2 model file | 405.1 MB, 5 610 041 keys, 7 590 292 cells, 197.4 bytes/token, built in 15.9 s | `eval/wt2_results.json` |
+| page reads per predicted word (cold cache) | mean 14.4, median 12, max 41 | `eval/wt2_results.json` |
+| raw bigram model | 11.0 MB, 6.6 s, 2.4 reads/word | `eval/wt2_bigram_results.json` |
+| Simple Wikipedia model | 184.7 MB, 1 119 239 sentences, 13 742 136 tokens, 80 000 words, built in 31.5 s | `data/_wiki_build.log` |
+| 37 capital questions, plain corpus, no question lines | **37/37 exact**, mean confidence 0.977, mean 51.7 page reads, max 158, mean 0.046 s | `eval/qa_results.json` |
+| controls with no statement in the corpus | 4/4 abstain; a fifth ("king of Norway") answers "viii" with confidence 1.00 — wrong | `eval/qa_results.json` |
+| 50k-vocabulary model of the same corpus | 36/37, Botswana abstains (Gaborone is type rank 50 631) | `eval/wiki50k_qa.log` |
+| question-augmented ladder control | 29/29 frames seen in training, 0/8 held out | `eval/qa_augmented.log` |
+| B-tree depth | 2 at 1k–10k keys, 3 at 100k–5M keys | `eval/btree_depth.json` |
+| counted PPMI+SVD Born decode (30k words) | 58 080.1 vs bigram 443.2; trained rank-64 geometry 348.2 | `eval/geometry_sphere.log`, `prototype/learn_long.log` |
+| prices, 24 Dec 2026 15:18 UTC | HDD $36.60/TB, SSD SATA $108.29/TB, SSD NVMe $129.49/TB; the 405.1 MB model is $0.0148 on HDD | `eval/prices.json` |
+
+Honest negatives, reported in the paper: a question outside the corpus's frame family
+("Who is the king of Norway?") is answered wrongly with confidence 1.0; the generative ladder
+alone answers only questions of a frame seen verbatim in its training text (a control run on a
+question-augmented corpus: 29/29 seen questions, 0/8 held-out questions); the Hilbert-space
+geometry is a shadow of the count table, not a decoder (counted PPMI+SVD Born decode
+58 080.1 ppl; trained rank-64 geometry 348.2 after 6000 steps); and a 50 000-word dictionary
+abstains on Botswana because its capital is not in it.  The energy counter-case against
+storage offload (Kyung et al., arXiv:2508.06978) stands against the title's wager and is
+stated in the paper.
+
+## Layout
+
+```
+paper/        LaTeX source, two columns (main.tex, sec1..sec7, refs.tex, appendix.tex)
+output/       hard-drive-all-you-need.pdf
+build/        build.sh, check_manuscript.py (gates the numbers against eval/), verify.py
+lexicon/      bond.py, text.py, store.py (pager, B-tree, cells), model.py (build, ladder, ask),
+              train.py, ask.py
+tools/        eval_wt2.py, eval_qa.py, eval_btree.py, make_figures.py, parse_simplewiki.py, make_qa_corpus.py
+tests/        pytest: assertions and refusals
+prototype/    the experiments behind the negative results (geometry, reranking, smoothing, came
+              from the earlier question-template attempts)
+research/     source_ledger.md (the dated record of every external claim)
+eval/         measured results as JSON and logs; prices.json
+data/         corpora and model files (not in git; see the fetch lines in the paper's appendix)
+```
+
+## Licence
+
+Apache License 2.0.  See `LICENSE`.

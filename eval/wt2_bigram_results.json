@@ -1,0 +1,17 @@
+{
+ "1": 237.5,
+ "reads_per_word_cold": {
+  "mean": 2.4,
+  "p50": 2.0,
+  "max": 25
+ },
+ "file_mb": 11.0,
+ "train_tokens": 2051910,
+ "bytes_per_token": 5.38,
+ "keys": 20001,
+ "cells": 544451,
+ "V": 20000,
+ "K": 1,
+ "build_seconds": 6.6,
+ "cap": 100000
+}

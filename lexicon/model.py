@@ -1,0 +1,657 @@
+"""The Lexicon model file: one file, three association tables, one dictionary, one B-tree.
+
+  dictionary   a compact trie on pages; a word is the address of its terminal node
+  bond table   key = bond of a context, value = the cell chain of the words that follow it
+  sentence table  key = sentence id, value = the token span of the sentence
+  posting table   key = word id, value = the cell chain of the sentences that contain it
+
+build() streams a corpus once and writes the file; load() opens it; ladder() decodes a
+word with modified Kneser-Ney over the bond table; ask() decodes an answer with the
+frame read-out over the sentence and posting tables.
+"""
+import json, struct, time, re
+import numpy as np
+
+from . import bond as B
+from .store import (PAGE, Pager, Writer, build_btree, btree_get, walk_leaves, make_entries, tree_depth)
+from .text import tokenize_stream, tokenize_sentence, normalise
+
+MAGIC = "LEXX1"
+PUNCT_ORDER = [".", ",", "!", "?", ";", ":", "(", ")", '"', "-"]
+FUNC_CUT = 100          # the model's function words: the 100 most frequent words of its corpus
+
+
+def bond_of(ids, marks):
+    """Bond of the last k ids of a context (ids oldest first)."""
+    k = len(ids)
+    b = np.uint64(B.salt(k))
+    for i in range(k):
+        b ^= np.uint64(B.rotl(np.uint64(marks[ids[k - 1 - i]]), i))
+    return int(b)
+
+
+def _discounts(n):
+    n1, n2, n3, n4 = n["n1"], n["n2"], n["n3"], n["n4"]
+    ok = (n1 > 0) & (n2 > 0) & (n3 > 0) & (n4 > 0)
+    Y = np.where(ok, n1 / np.maximum(n1 + 2 * n2, 1), 0.0)
+    D1 = np.where(ok, 1 - 2 * Y * n2 / np.maximum(n1, 1), 0.5)
+    D2 = np.where(ok, 2 - 3 * Y * n3 / np.maximum(n2, 1), 1.0)
+    D3 = np.where(ok, 3 - 4 * Y * n4 / np.maximum(n3, 1), 1.5)
+    return np.maximum(D1, 0.05), np.maximum(D2, 0.1), np.maximum(D3, 0.1)
+
+
+def _counts(keys, words):
+    """Unique (key, word) counts, sorted by (key, word)."""
+    order = np.lexsort((words, keys))
+    sk = keys[order].astype(np.uint64)
+    sw = words[order].astype(np.int64)
+    chg = np.empty(len(sk), dtype=bool)
+    chg[0] = True
+    chg[1:] = (sk[1:] != sk[:-1]) | (sw[1:] != sw[:-1])
+    s = np.flatnonzero(chg)
+    uk = sk[s]
+    uw = sw[s]
+    un = np.diff(np.append(s, len(sk))).astype(np.int64)
+    return uk, uw, un
+
+
+def _cap_table(uk, uw, un, cap):
+    """Keep the top cap words of every key by count.  Returns cells and per-key statistics."""
+    order = np.lexsort((-un, uk))
+    k2 = uk[order]
+    w2 = uw[order]
+    c2 = un[order]
+    same = np.r_[True, k2[1:] != k2[:-1]]
+    starts = np.flatnonzero(same)
+    lens = np.diff(np.append(starts, len(k2)))
+    rank = np.arange(len(k2)) - np.repeat(starts, lens)
+    keep = rank < cap
+    ev = ~keep
+    a = np.r_[0, np.cumsum(lens)[:-1]]
+    tot = np.add.reduceat(c2, a)
+    n1 = np.add.reduceat((c2 == 1).astype(np.int64), a)
+    n2 = np.add.reduceat((c2 == 2).astype(np.int64), a)
+    n3 = np.add.reduceat((c2 == 3).astype(np.int64), a)
+    n4 = np.add.reduceat((c2 == 4).astype(np.int64), a)
+    n3plus = np.add.reduceat((c2 >= 3).astype(np.int64), a)
+    gstats = dict(n1=int(n1.sum()), n2=int(n2.sum()), n3=int(n3.sum()), n4=int(n4.sum()))
+    ev1 = np.add.reduceat(((c2 == 1) & ev).astype(np.int64), a)
+    ev2 = np.add.reduceat(((c2 == 2) & ev).astype(np.int64), a)
+    ev3 = np.add.reduceat(((c2 >= 3) & ev).astype(np.int64), a)
+    ev4 = np.add.reduceat(np.where(ev & (c2 >= 3), c2, 0), a)
+    # cells grouped by key, ordered by word id inside the key (so the cells can be searched)
+    keep_idx = np.flatnonzero(keep)
+    ord2 = np.lexsort((w2[keep_idx], k2[keep_idx]))
+    keep_idx = keep_idx[ord2]
+    kk = k2[keep_idx]
+    kchange = np.r_[True, kk[1:] != kk[:-1]]
+    ks = np.flatnonzero(kchange)
+    ks = np.r_[ks, len(kk)]
+    ncells = np.diff(ks)
+    cell_off = np.r_[0, np.cumsum(ncells)[:-1]]
+    cells_w = w2[keep_idx].astype(np.uint32)
+    cells_c = c2[keep_idx].astype(np.uint32)
+    return dict(keys=k2[starts], tot=tot, n1=n1, n2=n2, n3=n3, n4=n4, n3plus=n3plus,
+                ev1=ev1, ev2=ev2, ev3=ev3, ev4=ev4, n_cells=ncells, gstats=gstats,
+                cell_off=cell_off, cells_w=cells_w, cells_c=cells_c)
+
+
+class Lexicon:
+    # ---- loading -----------------------------------------------------------------
+    def __init__(self, path, cache=256):
+        self.path = path
+        self.pager = Pager(path, "rb", cache)
+        try:
+            h = json.loads(self.pager.page(0).rstrip(b"\0").decode("utf-8"))
+        except Exception as exc:
+            raise ValueError("%s is not a Lexicon model file" % path) from exc
+        if h.get("magic") != MAGIC:
+            raise ValueError("%s is not a Lexicon model file (magic %r)" % (path, h.get("magic")))
+        self.h = h
+        self.V = h["n_words"]
+        self.punct = {p: self.V + 1 + i for i, p in enumerate(h["punct_order"])}
+        self.punct_id = {v: k for k, v in self.punct.items()}
+        self.dtype = np.uint16 if h["token_dtype"] == "u2" else np.uint32
+        self.marks = np.frombuffer(self.pager.span(h["marks_off"] * PAGE, h["n_marks"] * 8), dtype=np.uint64).copy()
+        self._trie = None
+        self._p0 = None
+        self._word_cache = {}
+        # the model's function words: the 100 most frequent words of its corpus, or a quarter
+        # of the vocabulary when the vocabulary is smaller than that
+        self.func_cut = min(FUNC_CUT, max(1, self.V // 4))
+
+    @classmethod
+    def load(cls, path, cache=256):
+        return cls(path, cache)
+
+    # ---- dictionary ---------------------------------------------------------------
+    def word(self, i):
+        if i == 0:
+            return "<unk>"
+        if i in self._word_cache:
+            return self._word_cache[i]
+        o = np.frombuffer(self.pager.span(self.h["woff_off"] * PAGE + 4 * i, 8), dtype=np.uint32)
+        s, e = int(o[0]), int(o[1])
+        w = self.pager.span(self.h["wblob_off"] * PAGE + s, e - s).decode("utf-8")
+        if len(self._word_cache) > 5000:
+            self._word_cache.clear()
+        self._word_cache[i] = w
+        return w
+
+    def word_id(self, w):
+        """Walk the trie.  Returns 0 when the word is not a dictionary word.  Counts page reads."""
+        h = self.h
+        ch_off, ch, sib, term = h["trie_char_off"], h["trie_child_off"], h["trie_sib_off"], h["trie_term_off"]
+        node = 0
+        for c in w:
+            code = ord(c)
+            cur = int(np.frombuffer(self.pager.span(ch * PAGE + 4 * node, 4), dtype=np.uint32)[0])
+            found = 0
+            while cur:
+                nc = int(np.frombuffer(self.pager.span(ch_off * PAGE + 4 * cur, 4), dtype=np.uint32)[0])
+                if nc == code:
+                    found = cur
+                    break
+                if nc > code:
+                    break
+                cur = int(np.frombuffer(self.pager.span(sib * PAGE + 4 * cur, 4), dtype=np.uint32)[0])
+            if not found:
+                return 0
+            node = found
+        t = int(np.frombuffer(self.pager.span(term * PAGE + 4 * node, 4), dtype=np.uint32)[0])
+        return t
+
+    # ---- sentences and postings ---------------------------------------------------
+    def sentence(self, sid):
+        e = btree_get(self.pager, self.h["sent_root"], int(sid))
+        if e is None:
+            return np.zeros(0, dtype=np.int32)
+        off, n = e[0], e[1]
+        raw = self.pager.span(self.h["tok_off"] * PAGE + off * self.dtype().itemsize, n * self.dtype().itemsize)
+        return np.frombuffer(raw, dtype=self.dtype).astype(np.int32)
+
+    def n_sentences(self):
+        return self.h["n_sents"]
+
+    def _post_entry(self, wid):
+        return btree_get(self.pager, self.h["post_root"], int(wid))
+
+    def postings_len(self, wid):
+        e = self._post_entry(wid)
+        return 0 if e is None else int(e[1])
+
+    def postings(self, wid):
+        e = self._post_entry(wid)
+        if e is None:
+            return np.zeros(0, dtype=np.int32)
+        off, n = int(e[0]), int(e[1])
+        raw = self.pager.span(self.h["pcells_off"] * PAGE + off * 4, n * 4)
+        return np.frombuffer(raw, dtype=np.uint32).astype(np.int32)
+
+    # ---- bonds --------------------------------------------------------------------
+    def bond_entry(self, key):
+        return btree_get(self.pager, self.h["bond_root"], int(key))
+
+    def bond_cells(self, off, n):
+        if n == 0:
+            return np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int32)
+        raw = self.pager.span(self.h["bcells_off"] * PAGE + off * 8, n * 8)
+        c = np.frombuffer(raw, dtype=np.uint32)
+        return c[0::2].astype(np.int32), c[1::2].astype(np.int32)
+
+    def p0(self):
+        if self._p0 is None:
+            c = np.frombuffer(self.pager.span(self.h["p0_off"] * PAGE, 4 * self.h["n_marks"]), dtype=np.uint32).astype(np.float64)
+            self._p0 = c / c.sum()
+        return self._p0
+
+    # ---- the ladder decoder ---------------------------------------------------------
+    def ladder(self, ctx, tau=None, max_rungs=None):
+        """Modified Kneser-Ney over the rungs of the bond ladder.
+
+        ctx: list of word ids (oldest first).  tau: stop early when the leader's
+        share reaches tau.  Returns dict(word, share, p, rungs, reads).
+        """
+        self.pager.reset_stats()
+        marks = self.marks
+        K = min(len(ctx), self.h["K"])
+        rungs = 0
+        p = self.p0().copy()
+        lead = None
+        for k in range(1, K + 1):
+            e = self.bond_entry(bond_of(ctx[-k:], marks))
+            if e is None or e[2] == 0:
+                continue
+            a, ncell, tot, n1, n2, n3plus, ev1, ev2, ev3, ev_c3 = e[:10]
+            D1, D2, D3 = self.h["D"][k - 1]
+            w, c = self.bond_cells(a, ncell)
+            D = np.where(c == 1, D1, np.where(c == 2, D2, D3))
+            ev_mass = ev1 * (1 - D1) + ev2 * (2 - D2) + ev3 * (-D3) + ev_c3
+            gamma = (D1 * n1 + D2 * n2 + D3 * n3plus + ev_mass) / tot
+            p = gamma * p
+            p[w] += np.maximum(c - D, 0) / tot
+            rungs += 1
+            lead = int(np.argmax(p))
+            share = float(p[lead] / p.sum())
+            if tau is not None and share >= tau:
+                break
+        if lead is None:
+            lead = int(np.argmax(p))
+        share = float(p[lead] / max(p.sum(), 1e-300))
+        return dict(word=lead, share=share, p=p, rungs=rungs, reads=self.pager.reads)
+
+    # ---- the frame read-out ---------------------------------------------------------
+    def _match(self, words, frame, gapmax=5):
+        n = len(frame)
+        m = len(words)
+        if n == 0 or m < n:
+            return None
+        V = self.V
+        for s0 in range(m):
+            if words[s0] != frame[0]:
+                continue
+            pos = [s0]
+            gstarted = False
+            g = 0
+            ok = True
+            for k in range(1, n):
+                p = pos[-1] + 1
+                while p < m and words[p] != frame[k]:
+                    if words[p] > V:
+                        ok = False
+                        break
+                    p += 1
+                if not ok or p >= m:
+                    ok = False
+                    break
+                gap = p - pos[-1] - 1
+                if gap:
+                    if gstarted or gap > gapmax:
+                        ok = False
+                        break
+                    gstarted = True
+                    g += gap
+                pos.append(p)
+            if not ok:
+                continue
+            if n >= 2 and pos[-1] - pos[-2] > 1:
+                seg = list(words[pos[-2] + 1:pos[-1]])
+                if frame[-2] not in seg:
+                    continue
+            return pos
+        return None
+
+    def _slot(self, words, a, fset):
+        V = self.V
+        COMMA = self.punct[","]
+        LP = self.punct["("]
+        RP = self.punct[")"]
+        p = a - 1
+        depth = 0
+        while p >= 0:
+            v = int(words[p])
+            if v == RP:
+                depth += 1
+                p -= 1
+                continue
+            if v == LP and depth > 0:
+                depth -= 1
+                p -= 1
+                continue
+            if v == COMMA:
+                p -= 1
+                continue
+            if v <= V:
+                if depth > 0:
+                    p -= 1
+                    continue
+                if v > self.func_cut and v not in fset:
+                    return v
+                return None
+            p -= 1
+        return None
+
+    def ask(self, question, tau=0.5, gapmax=5, df_max=60000):
+        """Read out the answer word for a question.  Returns dict(word, share, hits, hole, reads, evidence)."""
+        self.pager.reset_stats()
+        toks = re.findall(r"[a-z]+(?:['\-][a-z]+)*|[0-9]+", normalise(question))
+        qt = [self.word_id(t) for t in toks]
+        out = dict(word=None, share=0.0, hits=0, hole=None, reads=0, evidence=[], candidates=[])
+        if not qt:
+            out["reads"] = self.pager.reads
+            return out
+        for hole in range(len(qt)):
+            frame = qt[:hole] + qt[hole + 1:]
+            if not frame:
+                continue
+            uniq = list(dict.fromkeys(frame))
+            dfs = {w: self.postings_len(w) for w in uniq}
+            if min(dfs.values()) == 0:
+                continue
+            # intersect the posting lists of the frame's rare words, rarest first
+            cand = None
+            for w in sorted(uniq, key=lambda x: dfs[x]):
+                if cand is not None and dfs[w] > df_max:
+                    break
+                pl = self.postings(w)
+                cand = set(int(x) for x in pl) if cand is None else (cand & set(int(x) for x in pl))
+                if not cand:
+                    break
+            if not cand:
+                continue
+            fset = set(frame)
+            hits = []
+            for sid in sorted(cand):
+                words = self.sentence(sid)
+                pos = self._match(words, frame, gapmax)
+                if pos is None:
+                    continue
+                w = None
+                if hole == 0:
+                    w = self._slot(words, pos[0], fset)
+                elif hole == len(qt) - 1:
+                    p = pos[-1] + 1
+                    while p < len(words) and words[p] > self.V:
+                        p += 1
+                    if p < len(words):
+                        v = int(words[p])
+                        if self.func_cut < v <= self.V and v not in fset:
+                            w = v
+                hits.append((sid, w))
+                if len(hits) >= 400:
+                    break
+            if not hits:
+                continue
+            from collections import Counter
+            tally = Counter(w for _, w in hits if w)
+            out.update(hole=hole, hits=len(hits), evidence=hits[:8],
+                       candidates=tally.most_common(5))
+            if tally:
+                top, cnt = tally.most_common(1)[0]
+                share = cnt / max(sum(tally.values()), 1)
+                out.update(word=top, share=share)
+                if share < tau:
+                    out.update(word=None)
+            break
+        out["reads"] = self.pager.reads
+        return out
+
+
+# ---- building -----------------------------------------------------------------------
+def _trie(vocab_words):
+    """Compact trie over words (sorted).  Returns chars, child, sib, term, root_child arrays."""
+    chars = [0]
+    child = [0]
+    sib = [0]
+    term = [0]
+    root = 0
+
+    def new_node(code):
+        chars.append(code)
+        child.append(0)
+        sib.append(0)
+        term.append(0)
+        return len(chars) - 1
+
+    for wid, w in enumerate(vocab_words, start=1):
+        node = 0
+        for i, c in enumerate(w):
+            code = ord(c)
+            # children of node are a sorted sibling chain
+            ch = child[node]
+            prev = 0
+            cur = ch
+            while cur and chars[cur] < code:
+                prev = cur
+                cur = sib[cur]
+            if cur and chars[cur] == code:
+                node = cur
+                continue
+            nd = new_node(code)
+            if prev:
+                sib[prev] = nd
+            else:
+                child[node] = nd
+            sib[nd] = cur
+            node = nd
+        term[node] = wid
+    return (np.array(chars, dtype=np.uint32), np.array(child, dtype=np.uint32),
+            np.array(sib, dtype=np.uint32), np.array(term, dtype=np.uint32))
+
+
+def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=64,
+          seed=20261224, bonds=True, sentences=True, postings=True, log=print):
+    t0 = time.time()
+    text = open(corpus, encoding="utf-8").read()
+    if mode == "stream":
+        toks = tokenize_stream(text)
+        sents = [toks]
+    else:
+        sents = tokenize_sentence(text)
+    log("tokenised %.1fs" % (time.time() - t0))
+
+    from collections import Counter
+    if mode == "stream":
+        cnt = Counter(w for s in sents for w in s)
+    else:
+        cnt = Counter(w for s in sents for w in s if w not in PUNCT_ORDER and not (len(w) == 1 and not w.isalnum()))
+    vocab_words = [w for w, _ in cnt.most_common(vocab + 1) if w != "<unk>"][:vocab]
+    stoi = {w: i + 1 for i, w in enumerate(vocab_words)}
+    V = len(vocab_words)
+    log("vocabulary %d of %d types" % (V, len(cnt)))
+
+    # encode
+    codes = []
+    starts = []
+    lens = []
+    pos = 0
+    for s in sents:
+        starts.append(pos)
+        n = 0
+        for w in s:
+            if w in stoi:
+                codes.append(stoi[w])
+                n += 1
+            elif w in PUNCT_ORDER:
+                if n:
+                    codes.append(V + 1 + PUNCT_ORDER.index(w))
+                    n += 1
+            else:
+                codes.append(0)
+                n += 1
+        lens.append(n)
+        pos += n
+    ids = np.array(codes, dtype=np.int32)
+    starts = np.array(starts, dtype=np.int64)
+    lens = np.array(lens, dtype=np.int32)
+    N = len(ids)
+    if N == 0 or V == 0:
+        raise ValueError("corpus %s is empty: nothing to train on" % corpus)
+    log("encoded %d tokens in %d sentences %.1fs" % (N, len(sents), time.time() - t0))
+
+    rng = np.random.default_rng(seed)
+    n_marks = V + 1 + len(PUNCT_ORDER)
+    marks = (rng.integers(0, 2 ** 63, size=n_marks, dtype=np.uint64) * np.uint64(2)
+             + rng.integers(0, 2, size=n_marks, dtype=np.uint64))
+    marks_u64 = marks
+
+    w = Writer(out)
+    w.region(b"\0" * PAGE)                    # page 0: header, written last
+    h = dict(magic=MAGIC, page_size=PAGE, n_words=V, n_marks=n_marks, punct_order=PUNCT_ORDER, K=0,
+             token_dtype="u2" if V + 20 < 65535 else "u4", cap=cap, seed=seed, mode=mode,
+             corpus=str(corpus), n_tokens=N, n_sents=len(sents), orders=[])
+
+    # marks
+    h["marks_off"] = w.region(marks_u64.tobytes())
+    # word strings
+    blob = b""
+    offs = np.zeros(V + 2, dtype=np.uint32)
+    for i, wd in enumerate(vocab_words, start=1):
+        offs[i] = len(blob)
+        blob += wd.encode("utf-8")
+    offs[V + 1] = len(blob)
+    h["wblob_off"] = w.region(blob)
+    h["wblob_len"] = len(blob)
+    h["woff_off"] = w.region(offs.tobytes())
+    # trie
+    ch, cd, sb, tm = _trie(vocab_words)
+    h["trie_char_off"] = w.region(ch.tobytes())
+    h["trie_child_off"] = w.region(cd.tobytes())
+    h["trie_sib_off"] = w.region(sb.tobytes())
+    h["trie_term_off"] = w.region(tm.tobytes())
+    log("dictionary written %.1fs" % (time.time() - t0))
+
+    # sentences
+    tok_dtype = np.uint16 if h["token_dtype"] == "u2" else np.uint32
+    h["tok_off"] = w.region(ids.astype(tok_dtype).tobytes())
+    if sentences and len(sents) > 1:
+        ent = make_entries(dict(key=np.arange(len(sents), dtype=np.uint64),
+                                a=starts.astype(np.uint32), b=lens.astype(np.uint32)))
+    else:
+        ent = make_entries(dict(key=np.array([0], dtype=np.uint64), a=np.array([0], dtype=np.uint32),
+                                b=np.array([0], dtype=np.uint32)))
+    h["sent_root"] = build_btree(w, ent)
+    log("sentences written %.1fs" % (time.time() - t0))
+
+    # postings
+    if postings:
+        sid_of = np.repeat(np.arange(len(sents), dtype=np.int32), lens)
+        keep = (ids > 0) & (ids <= V)
+        wi = ids[keep]
+        si = sid_of[keep]
+        order = np.lexsort((si, wi))
+        wi = wi[order]
+        si = si[order]
+        chg = np.r_[True, (wi[1:] != wi[:-1]) | (si[1:] != si[:-1])]
+        s = np.flatnonzero(chg)
+        uw = wi[s]
+        us = si[s]
+        wchg = np.r_[True, uw[1:] != uw[:-1]]
+        wstart = np.flatnonzero(wchg)
+        wn = np.diff(np.append(wstart, len(uw)))
+        woff = np.r_[0, np.cumsum(wn)[:-1]]
+        h["pcells_off"] = w.region(us.astype(np.uint32).tobytes())
+        ent = make_entries(dict(key=uw[wstart].astype(np.uint64), a=woff.astype(np.uint32), b=wn.astype(np.uint32)))
+        h["post_root"] = build_btree(w, ent)
+        h["n_pcells"] = int(len(us))
+        log("postings written %d cells %.1fs" % (len(us), time.time() - t0))
+    else:
+        h["pcells_off"] = w.region(b"\0" * PAGE)
+        h["post_root"] = build_btree(w, make_entries(dict(key=np.array([0], dtype=np.uint64))))
+        h["n_pcells"] = 0
+
+    # p0: the backing distribution of the ladder: unigram continuation counts
+    # (the number of distinct words that precede each word), punctuation included
+    prev = ids[:-1].astype(np.int64)
+    nxt = ids[1:].astype(np.int64)
+    if len(sents) > 1:
+        sid_all = np.repeat(np.arange(len(sents), dtype=np.int32), lens)
+        same = sid_all[:-1] == sid_all[1:]
+        prev, nxt = prev[same], nxt[same]
+    pair = np.unique(prev * n_marks + nxt)
+    p0 = np.bincount(pair % n_marks, minlength=n_marks)[:n_marks].astype(np.uint32)
+    h["p0_off"] = w.region(p0.tobytes())
+
+    # bonds
+    if bonds:
+        sid_of = np.repeat(np.arange(len(sents), dtype=np.int32), lens)
+        order = sorted(orders)
+        K = max(order)
+        tabs = []
+        for k in order:
+            kk, ww = B.keys_for(ids, k, marks_u64)
+            if len(sents) > 1:
+                m_valid = sid_of[:len(kk)] == sid_of[k:]
+                kk = kk[m_valid]
+                ww = ww[m_valid]
+            if k == K:
+                uk, uw, un = _counts(kk, ww)
+                kind = 0
+            else:
+                # continuation counts: distinct predecessors of (context, next)
+                kk_all, _ = B.keys_for(ids, k, marks_u64)
+                kc = kk_all[1:]
+                nxt = ids[k + 1:]
+                prv = ids[:len(ids) - k - 1]
+                if len(sents) > 1:
+                    mv = sid_of[1:len(kc) + 1] == sid_of[k + 1:k + 1 + len(kc)]
+                    kc, nxt, prv = kc[mv], nxt[mv], prv[mv]
+                dt = np.dtype([("k", np.uint64), ("w", np.int32), ("u", np.int32)])
+                a = np.empty(len(kc), dtype=dt)
+                a["k"] = kc
+                a["w"] = nxt
+                a["u"] = prv
+                u = np.unique(a)
+                same = np.empty(len(u), dtype=bool)
+                same[0] = False
+                same[1:] = (u["k"][1:] == u["k"][:-1]) & (u["w"][1:] == u["w"][:-1])
+                sx = np.flatnonzero(~same)
+                uk = u["k"][sx]
+                uw = u["w"][sx]
+                un = np.diff(np.append(sx, len(u))).astype(np.int64)
+                kind = 1
+            if len(uk) == 0:
+                continue
+            t = _cap_table(uk, uw, un, cap)
+            t["kind"] = np.full(len(t["keys"]), kind, dtype=np.uint32)
+            tabs.append(t)
+            log("bonds k=%d: %d keys %.1fs" % (k, len(uk), time.time() - t0))
+        # one key order over all orders; cells laid out in that order
+        allk = np.concatenate([t["keys"] for t in tabs]).astype(np.uint64)
+        nk = [len(t["keys"]) for t in tabs]
+        bounds = np.r_[0, np.cumsum(nk)]
+        gorder = np.argsort(allk, kind="stable")
+        grank = np.empty(len(allk), dtype=np.int64)
+        grank[gorder] = np.arange(len(allk))
+        cell_rank = np.concatenate([np.repeat(grank[bounds[i]:bounds[i + 1]], tabs[i]["n_cells"]) for i in range(len(tabs))])
+        cw = np.concatenate([t["cells_w"] for t in tabs]).astype(np.uint32)
+        cc = np.concatenate([t["cells_c"] for t in tabs]).astype(np.uint32)
+        perm = np.argsort(cell_rank, kind="stable")
+        cw = cw[perm]
+        cc = cc[perm]
+        ncs = np.concatenate([t["n_cells"] for t in tabs])[gorder]
+        offs = np.r_[0, np.cumsum(ncs)[:-1]].astype(np.uint32)
+        ent = make_entries(dict(
+            key=allk[gorder],
+            a=offs, b=ncs.astype(np.uint32),
+            c=np.concatenate([t["tot"] for t in tabs])[gorder].astype(np.uint32),
+            d=np.concatenate([t["n1"] for t in tabs])[gorder].astype(np.uint32),
+            e=np.concatenate([t["n2"] for t in tabs])[gorder].astype(np.uint32),
+            f=np.concatenate([t["n3plus"] for t in tabs])[gorder].astype(np.uint32),
+            g=np.concatenate([t["ev1"] for t in tabs])[gorder].astype(np.uint32),
+            h=np.concatenate([t["ev2"] for t in tabs])[gorder].astype(np.uint32),
+            i=np.concatenate([t["ev3"] for t in tabs])[gorder].astype(np.uint32),
+            j=np.concatenate([t["ev4"] for t in tabs])[gorder].astype(np.uint32),
+            k=np.concatenate([t["kind"] for t in tabs])[gorder].astype(np.uint32)))
+        cells = np.empty(2 * len(cw), dtype=np.uint32)
+        cells[0::2] = cw
+        cells[1::2] = cc
+        h["bcells_off"] = w.region(cells.tobytes())
+        h["bond_root"] = build_btree(w, ent)
+        h["n_bcells"] = int(len(cw))
+        h["K"] = K
+        h["orders"] = order
+        h["D"] = []
+        for t in tabs:
+            g = t["gstats"]
+            D = _discounts(dict(n1=np.float64(g["n1"]), n2=np.float64(g["n2"]),
+                                n3=np.float64(g["n3"]), n4=np.float64(g["n4"])))
+            h["D"].append([round(float(D[0]), 6), round(float(D[1]), 6), round(float(D[2]), 6)])
+        log("bonds written %d keys %d cells %.1fs" % (len(ent), len(cw), time.time() - t0))
+    else:
+        h["bcells_off"] = w.region(b"\0" * PAGE)
+        h["bond_root"] = build_btree(w, make_entries(dict(key=np.array([0], dtype=np.uint64))))
+        h["n_bcells"] = 0
+        h["K"] = 0
+
+    h["n_pages"] = w.n_pages
+    h["build_seconds"] = round(time.time() - t0, 1)
+    w.close()
+    # header
+    blob = json.dumps(h).encode("utf-8")
+    assert len(blob) < PAGE
+    with open(out, "r+b") as f:
+        f.seek(0)
+        f.write(blob + b"\0" * (PAGE - len(blob)))
+    log("wrote %s: %.1f MB in %.1fs" % (out, (h["n_pages"] * PAGE) / 1e6, time.time() - t0))
+    return h

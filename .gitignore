@@ -1,0 +1,15 @@
+data/
+*.pyc
+__pycache__/
+.pytest_cache/
+prototype/*.npz
+prototype/*.npy
+prototype/val_counts.npz
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.toc
+paper/main.pdf
+paper/_*.stdout

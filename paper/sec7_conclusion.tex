@@ -1,0 +1,57 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+A word-level language model can be a file. We built one that is: a dictionary as a
+trie on pages, a 64-bit rolling address for a context and its capped continuation
+list, a posting list from each word to the sentences that contain it, one B-tree
+over all of it, and a Kneser--Ney ladder that runs down the rungs of the bond
+table. It is written by a single pass over plain text, in 15.9\,s on two cores for
+2.05 million tokens, and it is queried by reading pages. The measurements are the
+part we would ask a reader to keep: 194.8 word-level perplexity on WikiText-2 at
+$V=20\,000$, against 237.5 for a raw bigram over the same stream; 14.4 page reads
+per predicted word on a cold 256-page cache; 405.1\,MB, 197.4 bytes per training
+token, about 1.5 cents at the hard-drive price of 24 December 2026; and a read-out
+that answers 37 of 37 capital questions from the plain corpus, with no question
+lines in the training text and no template in the code, at 51.7 page reads and
+0.046\,s per question.
+
+The same evidence bounds the claim. The perplexity is the quality of a good
+smoothed n-gram model, not of a neural one. The read-out knows only what its
+sentences say: a question whose frame is not in the corpus gets a wrong answer with
+confidence 1.00 (the Norwegian king, \emph{viii}), and a ladder trained on a
+question-augmented corpus answers 0 of 8 held-out questions of a family it saw
+verbatim. The Hilbert-space reading of the same counts is two orders of magnitude
+worse than the table as a decoder and not even a useful reranker. The page counts
+are a data-structure cost, not a device latency: we did not measure a disk, and at
+three-millisecond seeks the 51.7 page reads of a question would be 155\,ms. And the
+energy counter-case in the literature is not answered by our numbers: a model whose
+only copy is a drive moves bytes a resident model does not move, and by the method
+of Kyung et al.\ our ladder's 14.4 pages per word cost about 2.3\,\textmu J of
+flash read energy per word, a derivation that is the most favourable reading of our
+side and still not a victory over residency. What survives all of this is the
+narrow claim: the whole storage and query path of a language model can be one
+file, its cost can be counted in pages, and a generic read-out on plain text needs
+nothing but a dictionary, its associations and one B-tree.
+
+What would change our mind? A device-level benchmark: run the same 37 questions
+with the page cache disabled and an actual drive, and the page counts either
+translate into a latency the setting can bear or they do not. A question family on
+which the read-out holds out: questions about statements in the corpus, written by
+someone else, with no frame overlap with the training sentences, would test whether
+the frame rule is a method or a coincidence of 37 capital sentences. A cheaper
+flash, or a cheaper disk; the price of 24 December 2026 is one date's price, and
+the 2027 supply forecast has NAND prices falling. And a larger ladder measured on
+the paged path rather than the bulk load: order 6, 7, a larger cap, a cache sweep,
+all of which we leave because the file already carries the answer to how many reads
+they would cost --- the B-tree depth of Eq.~\eqref{eq:depth} and the cell chain of the
+rung. We would also like to be wrong about the Norwegian king: a read-out that
+abstains on a frame it cannot evidence would be a better model than one that
+answers it with confidence 1.00.
+
+The title is a pun on a paper about attention, and we have tried to let the pun
+do only the work it can: the drive is where this model lives, and a drive is all
+this model needs. It is not all a language model needs. On the evidence of this
+paper, a model that is a file is worth having where a GPU is not, at a quality that
+is honestly that of a smoothed n-gram table, with a cost that is honestly a page
+count and a price that is honestly a price. That is the wager. The negatives above
+are its limits, and we would rather publish them with it than after it.

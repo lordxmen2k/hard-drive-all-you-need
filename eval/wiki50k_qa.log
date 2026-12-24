@@ -1,0 +1,28 @@
+exact 36/37, abstained 1, mean reads 45.6, mean 0.008s
+control What is the capital of Atlantis?         -> None (conf 0.00, hits 0)
+control What is the capital of Zorgland?         -> None (conf 0.00, hits 0)
+control What is the colour of France?            -> None (conf 0.00, hits 0)
+control What is the capital of the Moon?         -> None (conf 0.00, hits 0)
+control Who is the king of Norway?               -> viii (conf 1.00, hits 1)
+{
+ "tau=0.3": 36,
+ "tau=0.5": 36,
+ "tau=0.7": 34,
+ "tau=0.9": 34,
+ "gapmax=0": 10,
+ "gapmax=1": 28,
+ "gapmax=2": 28,
+ "gapmax=3": 35,
+ "gapmax=5": 36,
+ "df_max=200": 36,
+ "df_max=1000": 36,
+ "df_max=5000": 36,
+ "df_max=20000": 36,
+ "df_max=60000": 36,
+ "func_cut=0": 36,
+ "func_cut=30": 36,
+ "func_cut=100": 36,
+ "func_cut=300": 36
+}
+total 23.9s
+EXIT=0

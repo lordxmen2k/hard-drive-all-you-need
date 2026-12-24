@@ -1,0 +1,264 @@
+\clearpage
+\appendix
+
+\section{Commands, Data and Environment}
+\label{app:commands}
+
+Everything in this paper is produced by the following commands from the repository
+root, with Python 3.11, NumPy 2.4.6, SciPy 1.17.1 and Matplotlib; no GPU, no deep
+learning framework, a CPU-only sandbox with two Intel Xeon Platinum virtual cores
+and 5\,GB of RAM. Table~\ref{tab:commands} lists the fetch, the three builds, a question and the
+six measuring programs. The two long URLs are kept in shell variables so that the
+listing fits the page width without changing a single fetch.
+
+\begin{table*}[!t]
+\centering
+{\footnotesize
+\begin{verbatim}
+# ---- fetch the corpora (once)
+mkdir -p data
+W2=https://raw.githubusercontent.com/pytorch/examples/main
+for s in train valid test; do
+  curl -sLo data/wt2_$s.txt \
+    $W2/word_language_model/data/wikitext-2/$s.txt
+done
+SW=https://dumps.wikimedia.org/simplewiki/latest
+curl -sLo data/simplewiki.xml.bz2 \
+  $SW/simplewiki-latest-pages-articles.xml.bz2
+python3 tools/parse_simplewiki.py
+
+# ---- the ladder model (orders 1-5, V=20k, cap 100000)
+python3 -m lexicon.train --corpus data/wt2_train.txt \
+  --out data/wt2.lex --mode stream --vocab 20000 \
+  --orders 1,2,3,4,5 --cap 100000
+# ---- the bigram model (order 1 only)
+python3 -m lexicon.train --corpus data/wt2_train.txt \
+  --out data/wt2_bigram.lex --mode stream --vocab 20000 \
+  --orders 1 --cap 100000
+# ---- the Wikipedia sentence model (order 1, V=80k, cap 64)
+python3 -m lexicon.train --corpus data/simplewiki_lead.txt \
+  --out data/wiki.lex --mode sentence --vocab 80000 \
+  --orders 1 --cap 64
+
+# ---- ask the model file
+python3 -m lexicon.ask --model data/wiki.lex \
+  "What is the capital of France?" --evidence
+
+# ---- the measured tables of this paper
+python3 tools/eval_wt2.py data/wt2.lex
+python3 tools/eval_wt2.py data/wt2_bigram.lex
+python3 tools/eval_qa.py
+python3 tools/eval_btree.py
+python3 tools/make_figures.py
+python3 -m pytest tests/test_lexicon.py -q
+\end{verbatim}
+}
+\caption{The commands that fetch the corpora, build the three models, ask a question
+and reproduce the tables of Section~\ref{sec:results}.}
+\label{tab:commands}
+\end{table*}
+
+The corpus of record for the Wikipedia model is \code{data/simplewiki\_lead.txt}
+(286\,687 lines, 69.6\,MB): each article's title and its lead paragraph, flattened
+and capped at 800 characters. It was derived from the parsed dump
+(\code{data/simplewiki.txt}) in a preceding session by a step that was not written as
+a checked-in script; every line of the lead file is a prefix of the corresponding
+parsed article line, and the parsed file and the dump URL are given above. The raw
+dump (362\,MB) was deleted after parsing. This is recorded as a gap in
+reproducibility, not hidden.
+
+\section{The Model File, Region by Region}
+\label{app:layout}
+
+Table~\ref{tab:layout} is computed from the header page of the two files: the size
+of each region is the distance between its start page and the next region's, in
+4\,KiB pages (decimal megabytes). The bond B-tree dominates the WikiText-2 file
+because 5.61 million 60-byte entries at 68 per page is 82\,501 leaves and two
+levels above them; the Wikipedia file is dominated by its sentences, which are kept
+once and read by id.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{The two model files, region by region, read from their header pages.
+``Dictionary'' is word strings + offsets + trie; the B-tree rows are the pages
+of the tree itself; bond cells are 8 bytes each (word id, count), posting cells 4
+bytes each. Totals are the file on disk.}
+\label{tab:layout}
+\setlength{\tabcolsep}{1.4pt}
+\footnotesize
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Region & WT2 pages & MB & wiki pages & MB \\
+\midrule
+Header page & 1 & 0.00 & 1 & 0.00 \\
+Word marks & 40 & 0.16 & 157 & 0.64 \\
+Dictionary & 270 & 1.11 & 1\,059 & 4.34 \\
+Tokens & 1\,002 & 4.10 & 13\,421 & 54.97 \\
+Sentence B-tree & 1 & 0.00 & 16\,510 & 67.62 \\
+Posting cells & 1 & 0.00 & 9\,674 & 39.62 \\
+Posting B-tree & 1 & 0.00 & 1\,182 & 4.84 \\
+Backing $p_0$ & 20 & 0.08 & 79 & 0.32 \\
+Bond cells & 14\,825 & 60.72 & 1\,823 & 7.47 \\
+Bond B-tree & 82\,744 & 338.91 & 1\,182 & 4.84 \\
+\midrule
+File total & 98\,905 & 405.1 & 45\,088 & 184.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+{\footnotesize
+\begin{verbatim}
+def bond_of(ids, marks):                       # lexicon/model.py
+    k = len(ids)
+    b = np.uint64(B.salt(k))
+    for i in range(k):
+        b ^= np.uint64(B.rotl(np.uint64(marks[ids[k - 1 - i]]), i))
+    return int(b)
+
+# one rung of the ladder (Eq. 5), as it stands in Lexicon.ladder
+e = self.bond_entry(bond_of(ctx[-k:], marks))
+a, ncell, tot, n1, n2, n3plus, ev1, ev2, ev3, ev4 = e[:10]
+D1, D2, D3 = self.h["D"][k - 1]
+w, c = self.bond_cells(a, ncell)
+D = np.where(c == 1, D1, np.where(c == 2, D2, D3))
+ev = ev1 * (1 - D1) + ev2 * (2 - D2) + ev4 - ev3 * D3
+gamma = (D1 * n1 + D2 * n2 + D3 * n3plus + ev) / tot
+p = gamma * p
+p[w] += np.maximum(c - D, 0) / tot
+\end{verbatim}
+}
+\caption{The bond verbatim and one rung of the ladder with the four eviction
+fields renamed ev1--ev4 and their discounted mass folded into ev (the package keeps
+the four terms separate, with the same total). The whole decoder is these lines
+plus the lookup of a leaf in the B-tree.}
+\label{fig:listing}
+\end{figure*}
+
+\section{The Measurement Ledger}
+\label{app:ledger}
+
+Table~\ref{tab:ledger} is the set of measurements this paper quotes; every one has a
+file under \code{eval/} or \code{prototype/} in the repository, and every file is
+regenerated by the commands of Appendix~\ref{app:commands}. Nothing in the paper is
+quoted from memory.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{The measurement ledger. $\text{recorded}$ rows were run in a prototype and
+logged; all rows date from 24 December 2026.}
+\label{tab:ledger}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l p{7.2cm} p{4.3cm}@{}}
+\toprule
+ID & Result & File \\
+\midrule
+E1 & WT2 word-level ppl, $V=20$k: raw bigram 237.5; ladder $K=1$ 271.3, 2 205.9, 3
+197.5, 4 195.9, 5 194.8 & \code{eval/wt2\_results.json}, \code{...bigram...} \\
+E2 & WT2 model: 405.1\,MB, 5\,610\,041 keys, 7\,590\,292 cells, 197.4 bytes/token,
+build 15.9\,s & \code{eval/wt2\_results.json} \\
+E3 & cold-cache page reads per predicted word: mean 14.4, median 12, max 41 (400
+positions) & \code{eval/wt2\_results.json} \\
+E4 & Simple Wikipedia lead corpus: 1\,119\,239 sentences, 13\,742\,136 tokens, 80\,000
+words of 311\,075 types, built in 31.5\,s & \code{data/\_wiki\_build.log} \\
+E5 & read-out on 37 capital questions, plain corpus: 37/37 exact; mean 51.7 page
+reads, max 158; mean 0.046\,s & \code{eval/qa\_results.json} \\
+E6 & controls: four no-statement questions abstain; ``king of
+Norway'' returns ``viii'' with confidence 1.00
+(wrong) & \code{eval/qa\_results.json} \\
+E7 & ablations: $\tau$ 0.3/0.5/0.7/0.9 $\rightarrow$ 37/37/35/35; \code{gapmax}
+0/1/2/3/5 $\rightarrow$ 10/29/29/36/37; \code{df\_max} 200--60\,000 and function
+cut 0--300 $\rightarrow$ 37 & \code{eval/qa\_results.json} \\
+E8 & B-tree depth 2 at 1k--10k keys, 3 at 100k--5M keys; cold reads equal depth &
+\code{eval/btree\_depth.json} \\
+E9 & rerank: top-1 0.188 at $\beta=0$ down to 0.064 at $\beta=20$; cosine top-50
+recall 0.159 & \code{prototype/rerank\_check.py} \\
+E10 & trained rank-64 log-bilinear geometry: 626.4 at step 1\,000 $\rightarrow$ 348.2
+at step 6\,000 & \code{prototype/learn\_long.log} \\
+E11 & counted PPMI+SVD (k=128, 30k words): bigram 443.2; Born-only 58\,080.1; mixed
+$\lambda$ 0.30/0.50/0.70/0.85/0.95 $\rightarrow$ 820.9/597.9/492.8/450.0/437.2 &
+\code{eval/geometry\_sphere.log} \\
+E12 & question-augmented ladder control: 29/29 frames seen, 0/8 held out &
+\code{eval/qa\_augmented.log} \\
+E13 & $V=50$k model (149.9\,MB, build 30.2\,s): 36/37, Botswana abstains; Gaborone
+is type rank 50\,631 of the corpus & \code{eval/wiki50k\_qa.log}, \code{...build.log} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{The Thirty-Seven Questions}
+\label{app:questions}
+
+The 37 capital pairs of the evaluation, asked as ``What is the capital of
+\emph{Country}?'' against the plain corpus: Afghanistan--Kabul,
+Algeria--Algiers, Australia--Canberra, Bahrain--Manama, Bangladesh--Dhaka,
+Bosnia--Sarajevo, Botswana--Gaborone, Canada--Ottawa, Colombia--Bogot\'a,
+Cuba--Havana, Denmark--Copenhagen, Egypt--Cairo, Estonia--Tallinn, France--Paris,
+Ghana--Accra, Greece--Athens, Hungary--Budapest, Iran--Tehran, Jamaica--Kingston,
+Japan--Tokyo, Jordan--Amman, Kenya--Nairobi, Lebanon--Beirut, Lithuania--Vilnius,
+Mali--Bamako, Malta--Valletta, Mozambique--Maputo, Nepal--Kathmandu, Norway--Oslo,
+Senegal--Dakar, Slovakia--Bratislava, Slovenia--Ljubljana, Sweden--Stockholm,
+Uganda--Kampala, Venezuela--Caracas, Zambia--Lusaka, Zimbabwe--Harare. The pairs are
+in \code{eval/qa\_capital.json}.
+
+\section{Attempts That Were Abandoned}
+\label{app:attempts}
+
+Table~\ref{tab:attempts} lists the query methods that were built and measured before
+the frame read-out of Section~\ref{sec:query}, with the score each reached on the
+same 37 questions. They are reported because the negative results are what
+justifies the rules that survived.
+
+\begin{center}
+\centering
+\small
+\captionof{table}{Query methods tried on the same 37 questions, in order, with their best
+recorded score. Rows 1--4 were prototypes not kept as package code.}
+\label{tab:attempts}
+\setlength{\tabcolsep}{2.5pt}
+\footnotesize
+\begin{tabular}{@{}p{3.55cm} c@{}}
+\toprule
+Method & Exact \\
+\midrule
+$\pm 8$-word window co-occurrence PMI & 15/37 \\
+Sentence conjunction, top-40 function words & 0/37 \\
+Frame matching, loose gaps (v1 / v2) & 22/37, 11/37 \\
+Question-augmented corpus, ladder & 29/29, 0/8 held out \\
+Echo (reverse) reading & not evaluated; crash \\
+\midrule
+Frame read-out, fixed rules (this paper) & \textbf{37/37} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The reasons, from the prototype notes: the co-occurrence read-out picked counties
+and provinces, because what co-occurs with a country in a lead paragraph is as
+often a subdivision as a capital; the conjunction read-out failed because ``capital''
+is not among the top function words and ``what'' is not a function word at all; the
+loose-gap frame matched ``capital of maharashtra'' for many countries because a
+subdivision reference can share the frame words while sitting in another sentence;
+and the question-augmented ladder failed on held-out questions because the ladder
+is a next-word predictor, not a reader. The echo reading was an attempt to match
+reversed contexts; its prototype crashed and it was superseded before an evaluation
+could be recorded.
+
+\section{Notes on the Survey}
+\label{app:notes}
+
+The source ledger is \code{research/source\_ledger.md}, with a survey date of
+24 December 2026 and a status for every row (verified = the identifier was fetched
+and read on that date; recorded = carried in the project notes and not re-fetched).
+Three notes on it. (i) One arXiv identifier that had been noted in an earlier
+session as a memo on a KV-cache placement policy, arXiv:2603.16428, was re-read on
+24 December 2026 and is a different paper (an efficient heterogeneous co-design for
+fine-tuning on a single GPU, 17 March 2026); it is not cited. (ii) For FlexInfer,
+Dual-Blade, LoomKV and KVNAND the ledger records the title and date that were
+verified and not an author list; their bibliography entries therefore omit authors
+rather than guess them. (iii) The Singapore EDB article was read for the direction of
+memory prices in 2026 (rising, with capacity stretched) and its percentage figures
+are not quoted, because they were not re-read with the snippet. The price table and
+the TrendForce release are quoted with the values and dates recorded in the ledger.

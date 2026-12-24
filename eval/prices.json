@@ -1,0 +1,12 @@
+{
+ "source": "ratiodb.com/ssd",
+ "accessed_utc": "2026-12-24T15:18:00Z",
+ "usd_per_tb": {
+  "hdd_3_5_internal": 36.6,
+  "hdd_3_5_external": 35.81,
+  "ssd_sata": 108.29,
+  "ssd_external": 119.72,
+  "ssd_nvme": 129.49
+ },
+ "ledger_row": "D10"
+}

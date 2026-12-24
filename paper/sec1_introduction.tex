@@ -1,0 +1,97 @@
+\section{Introduction}
+\label{sec:intro}
+
+A word-level statistical language model has always been, in its own way, a file:
+a table of counts, an index for finding the right row, and a rule for spending the
+counts. What changed in the last decade was not that tables stopped working but
+that a different kind of model --- a densely connected network of floating-point
+parameters, evaluated from memory by matrix multiplication --- came to dominate
+quality on the field's benchmarks. The table became a baseline, the network became
+the model, and the storage hierarchy around the model became a problem to be
+solved rather than a design to be chosen.
+
+That framing hides a question that this paper treats as the whole design. If the
+knowledge is a table, the model does not need to be \emph{ram} at all: it needs to
+be \emph{read}. An n-gram model queried from disk out of KenLM~\cite{kenlm}, a
+suffix array over a trillion tokens~\cite{infini}, or a kNN datastore probed at
+query time~\cite{knnlm} all read their knowledge from an index instead of
+computing from weights. What has not been asked carefully enough is what that
+costs on the device the model lives on, counted in the unit the device charges in:
+pages read. Storage-for-inference work in 2023--2026 moved dense weights or KV
+caches to flash and measured the trade~\cite{flash,flexinfer,dualblade,loomkv,kvnand};
+a survey now collects the storage--memory bottleneck~\cite{survey}; and a
+counter-case has been made that offloading to SSD can cost an order of magnitude
+more energy per token than keeping weights resident~\cite{kyung}. In this paper we
+take the limiting case of that trade: a model whose \emph{only} copy is a file, and
+a query path that reads the file page by page, with the count of pages reported at
+every step.
+
+The model we describe, the \emph{Lexicon}, is not a neural network and has no
+learned parameters in the gradient sense. It is trained by one streaming pass over
+a text file, which writes one model file; it is queried through a fixed, generic
+procedure that knows nothing about the question being asked. Its parts are old
+ideas assembled in one place: a compact trie dictionary, Kneser--Ney
+smoothing~\cite{kn95,chen98}, an inverted index of sentences, a content-addressed
+memory of contexts\footnote{We call the 64-bit address of a context a \emph{bond}.
+It is a hash in the ordinary sense: the XOR of the words' rotated marks with an
+order salt. We write ``bond'' throughout because the paper uses the word as a term
+of art for the rolling, nested context address.}, sparse-distributed-memory and
+vector-symbolic ideas about addressing by content~\cite{kanerva93,plate95,vsa},
+the data structure of a B-tree, and a reading of the counts in a Hilbert
+space~\cite{vrg}. None of these is new. What we have not seen combined before is
+the particular set of constraints below, and the measurements that come with it:
+a single file whose every random access is a page, a decoder that survives on a
+bounded page cache, and a query procedure whose read-out is an act of matching
+against the model's own sentences rather than a template filled in by code.
+
+\paragraph{What is claimed.} Four things, each with a number attached in
+Section~\ref{sec:results}.
+
+\begin{enumerate}
+\item \emph{A model file.} One file holds dictionary, associations, sentences and
+ladder; it is written by one pass over plain text. On WikiText-2 it is 405.1\,MB
+for 2.05 million training tokens (197.4 bytes per token), written in 15.9\,s on
+two CPU cores; a raw-bigram variant is 11.0\,MB and the sentence model of Simple
+Wikipedia is 184.7\,MB for 13.7 million tokens.
+\item \emph{A page-read cost, measured.} Every table is a B-tree of 4\,KiB pages
+with 68 entries per leaf and 341 children per node, so a lookup is at most three
+page reads at five and a half million keys. The Kneser--Ney ladder costs 14.4 page
+reads per predicted word on a cold pager cache (median 12, maximum 41 over 400
+sampled positions); one question costs 51.7 page reads on average and at most 158
+over 37 questions. These are the only costs we report for I/O, because they are
+the only ones that do not depend on the device underneath.
+\item \emph{A generic read-out.} A question is answered by treating one of its
+tokens as a hole, matching the rest as a frame against the model's sentences, and
+summing the words found in the hole. No question words occur in the training file,
+which is plain text; no question template occurs in the code. On 37 capital
+questions, with a corpus of lead paragraphs, the read-out answers 37/37 and
+abstains on 4 of 4 controls that have no statement in the corpus.
+\item \emph{What does not work, reported.} A fifth question outside the corpus's
+frame family is answered wrongly with confidence 1.00. The ladder decoder alone,
+given a corpus augmented with question lines, answers 29 of 29 question frames
+present in its training text and 0 of 8 held-out ones. A Hilbert-space decoding of
+the same counts --- the ``quantum'' reading one is tempted by --- is worse than the
+table by two orders of magnitude. And per-token energy is not on our side: the
+published counter-case says that streaming a model from storage is worse, per
+token, than keeping it in memory~\cite{kyung}. Section~\ref{sec:why} states that
+opposition in full.
+\end{enumerate}
+
+We make no claim of state of the art in perplexity: the same benchmark's neural
+baselines sit far below 194.8~\cite{wt2}. We make no claim to be first at any of
+the components; the ledger in Appendix~\ref{app:ledger} records where each came
+from. The claim we are willing to defend is narrower and, we think, more useful:
+that the whole of a language model's storage and query path can be put in one
+file, that its cost can be counted in pages, and that a genuinely generic
+read-out on plain text is possible with nothing but a dictionary, its associations
+and one B-tree.
+
+\paragraph{Form of the paper.} The structure follows Vaswani et
+al.~\cite{vaswani} section for section: Introduction, Background, Model
+Architecture, Why a B-tree, Training, Results, Conclusion. The title follows the
+meme that Alyakin counted~\cite{meme}; the pun is the point. In a transformer
+paper the phrase means ``only the mechanism matters''; here the drive is not a
+cache placed behind an architecture that lives in memory, it is where the model
+lives. Section~\ref{sec:why} explains why we nevertheless chose a B-tree and a
+rotating disk's economics as the setting, and what would count as evidence against
+the choice.

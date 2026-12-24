@@ -1,0 +1,725 @@
+{
+ "questions": [
+  {
+   "question": "What is the capital of Afghanistan?",
+   "answer": "kabul",
+   "confidence": 0.5,
+   "hits": 2,
+   "hole": 0,
+   "page_reads": 158,
+   "seconds": 0.2102,
+   "candidates": [
+    [
+     "kabul",
+     1
+    ],
+    [
+     "z",
+     1
+    ]
+   ],
+   "expected": "kabul",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Algeria?",
+   "answer": "algiers",
+   "confidence": 1.0,
+   "hits": 2,
+   "hole": 0,
+   "page_reads": 25,
+   "seconds": 0.0814,
+   "candidates": [
+    [
+     "algiers",
+     1
+    ]
+   ],
+   "expected": "algiers",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Australia?",
+   "answer": "canberra",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 123,
+   "seconds": 0.3662,
+   "candidates": [
+    [
+     "canberra",
+     1
+    ]
+   ],
+   "expected": "canberra",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Bahrain?",
+   "answer": "manama",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 31,
+   "seconds": 0.0377,
+   "candidates": [
+    [
+     "manama",
+     1
+    ]
+   ],
+   "expected": "manama",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Bangladesh?",
+   "answer": "dhaka",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 39,
+   "seconds": 0.0633,
+   "candidates": [
+    [
+     "dhaka",
+     1
+    ]
+   ],
+   "expected": "dhaka",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Bosnia?",
+   "answer": "sarajevo",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 51,
+   "seconds": 0.045,
+   "candidates": [
+    [
+     "sarajevo",
+     1
+    ]
+   ],
+   "expected": "sarajevo",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Botswana?",
+   "answer": "gaborone",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 16,
+   "seconds": 0.0324,
+   "candidates": [
+    [
+     "gaborone",
+     1
+    ]
+   ],
+   "expected": "gaborone",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Canada?",
+   "answer": "ottawa",
+   "confidence": 1.0,
+   "hits": 4,
+   "hole": 0,
+   "page_reads": 78,
+   "seconds": 0.156,
+   "candidates": [
+    [
+     "ottawa",
+     2
+    ]
+   ],
+   "expected": "ottawa",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Colombia?",
+   "answer": "bogota",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 62,
+   "seconds": 0.0295,
+   "candidates": [
+    [
+     "bogota",
+     1
+    ]
+   ],
+   "expected": "bogota",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Cuba?",
+   "answer": "havana",
+   "confidence": 0.667,
+   "hits": 3,
+   "hole": 0,
+   "page_reads": 29,
+   "seconds": 0.0373,
+   "candidates": [
+    [
+     "havana",
+     2
+    ],
+    [
+     "habana",
+     1
+    ]
+   ],
+   "expected": "havana",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Denmark?",
+   "answer": "copenhagen",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 43,
+   "seconds": 0.0912,
+   "candidates": [
+    [
+     "copenhagen",
+     1
+    ]
+   ],
+   "expected": "copenhagen",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Egypt?",
+   "answer": "cairo",
+   "confidence": 1.0,
+   "hits": 2,
+   "hole": 0,
+   "page_reads": 52,
+   "seconds": 0.1096,
+   "candidates": [
+    [
+     "cairo",
+     2
+    ]
+   ],
+   "expected": "cairo",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Estonia?",
+   "answer": "tallinn",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 38,
+   "seconds": 0.014,
+   "candidates": [
+    [
+     "tallinn",
+     1
+    ]
+   ],
+   "expected": "tallinn",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of France?",
+   "answer": "paris",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 109,
+   "seconds": 0.1027,
+   "candidates": [
+    [
+     "paris",
+     1
+    ]
+   ],
+   "expected": "paris",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Ghana?",
+   "answer": "accra",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 26,
+   "seconds": 0.0241,
+   "candidates": [
+    [
+     "accra",
+     1
+    ]
+   ],
+   "expected": "accra",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Greece?",
+   "answer": "athens",
+   "confidence": 1.0,
+   "hits": 2,
+   "hole": 0,
+   "page_reads": 34,
+   "seconds": 0.011,
+   "candidates": [
+    [
+     "athens",
+     1
+    ]
+   ],
+   "expected": "athens",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Hungary?",
+   "answer": "budapest",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 57,
+   "seconds": 0.0159,
+   "candidates": [
+    [
+     "budapest",
+     1
+    ]
+   ],
+   "expected": "budapest",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Iran?",
+   "answer": "tehran",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 92,
+   "seconds": 0.0636,
+   "candidates": [
+    [
+     "tehran",
+     1
+    ]
+   ],
+   "expected": "tehran",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Jamaica?",
+   "answer": "kingston",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 37,
+   "seconds": 0.0071,
+   "candidates": [
+    [
+     "kingston",
+     1
+    ]
+   ],
+   "expected": "kingston",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Japan?",
+   "answer": "tokyo",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 154,
+   "seconds": 0.0309,
+   "candidates": [
+    [
+     "tokyo",
+     1
+    ]
+   ],
+   "expected": "tokyo",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Jordan?",
+   "answer": "amman",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 153,
+   "seconds": 0.0292,
+   "candidates": [
+    [
+     "amman",
+     1
+    ]
+   ],
+   "expected": "amman",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Kenya?",
+   "answer": "nairobi",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 56,
+   "seconds": 0.0156,
+   "candidates": [
+    [
+     "nairobi",
+     1
+    ]
+   ],
+   "expected": "nairobi",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Lebanon?",
+   "answer": "beirut",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 31,
+   "seconds": 0.0131,
+   "candidates": [
+    [
+     "beirut",
+     1
+    ]
+   ],
+   "expected": "beirut",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Lithuania?",
+   "answer": "vilnius",
+   "confidence": 1.0,
+   "hits": 2,
+   "hole": 0,
+   "page_reads": 36,
+   "seconds": 0.0087,
+   "candidates": [
+    [
+     "vilnius",
+     2
+    ]
+   ],
+   "expected": "vilnius",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Mali?",
+   "answer": "bamako",
+   "confidence": 1.0,
+   "hits": 2,
+   "hole": 0,
+   "page_reads": 29,
+   "seconds": 0.0065,
+   "candidates": [
+    [
+     "bamako",
+     2
+    ]
+   ],
+   "expected": "bamako",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Malta?",
+   "answer": "valletta",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 17,
+   "seconds": 0.0053,
+   "candidates": [
+    [
+     "valletta",
+     1
+    ]
+   ],
+   "expected": "valletta",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Mozambique?",
+   "answer": "maputo",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 34,
+   "seconds": 0.0099,
+   "candidates": [
+    [
+     "maputo",
+     1
+    ]
+   ],
+   "expected": "maputo",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Nepal?",
+   "answer": "kathmandu",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 27,
+   "seconds": 0.0065,
+   "candidates": [
+    [
+     "kathmandu",
+     1
+    ]
+   ],
+   "expected": "kathmandu",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Norway?",
+   "answer": "oslo",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 52,
+   "seconds": 0.0115,
+   "candidates": [
+    [
+     "oslo",
+     1
+    ]
+   ],
+   "expected": "oslo",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Senegal?",
+   "answer": "dakar",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 13,
+   "seconds": 0.0042,
+   "candidates": [
+    [
+     "dakar",
+     1
+    ]
+   ],
+   "expected": "dakar",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Slovakia?",
+   "answer": "bratislava",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 26,
+   "seconds": 0.0058,
+   "candidates": [
+    [
+     "bratislava",
+     1
+    ]
+   ],
+   "expected": "bratislava",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Slovenia?",
+   "answer": "ljubljana",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 16,
+   "seconds": 0.0074,
+   "candidates": [
+    [
+     "ljubljana",
+     1
+    ]
+   ],
+   "expected": "ljubljana",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Sweden?",
+   "answer": "stockholm",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 24,
+   "seconds": 0.0127,
+   "candidates": [
+    [
+     "stockholm",
+     1
+    ]
+   ],
+   "expected": "stockholm",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Uganda?",
+   "answer": "kampala",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 20,
+   "seconds": 0.0056,
+   "candidates": [
+    [
+     "kampala",
+     1
+    ]
+   ],
+   "expected": "kampala",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Venezuela?",
+   "answer": "caracas",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 63,
+   "seconds": 0.0105,
+   "candidates": [
+    [
+     "caracas",
+     1
+    ]
+   ],
+   "expected": "caracas",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Zambia?",
+   "answer": "lusaka",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 24,
+   "seconds": 0.0052,
+   "candidates": [
+    [
+     "lusaka",
+     1
+    ]
+   ],
+   "expected": "lusaka",
+   "correct": true
+  },
+  {
+   "question": "What is the capital of Zimbabwe?",
+   "answer": "harare",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 38,
+   "seconds": 0.0068,
+   "candidates": [
+    [
+     "harare",
+     1
+    ]
+   ],
+   "expected": "harare",
+   "correct": true
+  }
+ ],
+ "exact": 37,
+ "n": 37,
+ "abstained": 0,
+ "mean_reads": 51.7027027027027,
+ "mean_seconds": 0.045772972972972975,
+ "max_reads": 158,
+ "mean_confidence": 0.9774864864864865,
+ "controls": [
+  {
+   "question": "What is the capital of Atlantis?",
+   "answer": null,
+   "confidence": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 44,
+   "seconds": 0.0325,
+   "candidates": []
+  },
+  {
+   "question": "What is the capital of Zorgland?",
+   "answer": null,
+   "confidence": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 23,
+   "seconds": 0.0054,
+   "candidates": []
+  },
+  {
+   "question": "What is the colour of France?",
+   "answer": null,
+   "confidence": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 85,
+   "seconds": 0.0297,
+   "candidates": []
+  },
+  {
+   "question": "What is the capital of the Moon?",
+   "answer": null,
+   "confidence": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 88,
+   "seconds": 0.0214,
+   "candidates": []
+  },
+  {
+   "question": "Who is the king of Norway?",
+   "answer": "viii",
+   "confidence": 1.0,
+   "hits": 1,
+   "hole": 0,
+   "page_reads": 183,
+   "seconds": 0.0302,
+   "candidates": [
+    [
+     "viii",
+     1
+    ]
+   ]
+  }
+ ],
+ "ablations": {
+  "tau=0.3": 37,
+  "tau=0.5": 37,
+  "tau=0.7": 35,
+  "tau=0.9": 35,
+  "gapmax=0": 10,
+  "gapmax=1": 29,
+  "gapmax=2": 29,
+  "gapmax=3": 36,
+  "gapmax=5": 37,
+  "df_max=200": 37,
+  "df_max=1000": 37,
+  "df_max=5000": 37,
+  "df_max=20000": 37,
+  "df_max=60000": 37,
+  "func_cut=0": 37,
+  "func_cut=30": 37,
+  "func_cut=100": 37,
+  "func_cut=300": 37
+ }
+}
