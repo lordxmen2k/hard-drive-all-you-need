@@ -64,6 +64,43 @@ written in 15.9\,s from plain text on two cores. The 5.61 million bond keys and
 7.59 million cells of that file are what the 405.1\,MB holds; its 82\,744-page bond
 B-tree is 338.9\,MB of it (Table~\ref{tab:layout}).
 
+\subsection{The loss}
+
+The one fitted parameter set of Section~\ref{sec:loss} is five weights, and this is
+what they are worth on the benchmark (Table~\ref{tab:loss}). Fitted on a held-out
+tenth of the training text, with the tables counted on the other nine tenths, the
+weights take held-out perplexity from $201.21$ to $199.22$ and the validation set of
+the same file from $201.3$ to $199.9$ (the nine-tenths file is 367.8\,MB against
+405.1\,MB): the gain on the held-out text is $2.0$ points and the gain on the
+validation set, which the fit never saw, $1.4$. Cross-fitted
+over ten folds and written into the model of Table~\ref{tab:wt2}, the same five
+numbers take its validation perplexity from $194.8$ to $193.4$ --- $1.4$ points for
+five floats in the header, with the file, its keys and the page reads unchanged at
+$14.4$ per word. The loss curve is 81 printed lines from $5.30433$ to $5.29439$
+nats; the ten folds agree on the shape of the fit, with 0.80 to 0.85 of the mass
+on the full ladder in every fold.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{The loss of Eq.~\eqref{eq:loss} on WikiText-2, before and after the fit
+(dev and valid are perplexity). The columns before the fit are $\alpha$ one-hot at
+$K=5$, the ladder as built. Row~A: tables counted on the first nine tenths, weights
+fitted on the last tenth, which the tables never saw. Row~B: ten folds, each
+counting nine tenths and fitting on the other tenth; the mean weights are what
+\code{wt2.lex} carries.}
+\label{tab:loss}
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Fit & Dev before & Dev after & Valid before & Valid after \\
+\midrule
+A: nine tenths & 201.21 & 199.22 & 201.3 & 199.9 \\
+B: ten folds & 195.45 & 193.88 & 194.8 & 193.4 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \subsection{Model variations}
 
 The parameters a user of the model can set at query time are the abstention

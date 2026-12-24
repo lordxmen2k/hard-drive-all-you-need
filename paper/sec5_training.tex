@@ -4,13 +4,16 @@
 \subsection{Corpora and the single pass}
 
 All models in this paper are trained by a single streaming pass over a text file.
-There is no epoch, no shuffle, no gradient and no batching: the builder reads the
-file, tokenises it, counts the n-grams of each order, sorts the counts, caps the
-cells, writes the regions page by page and rewrites page 0 with the header. The
+There is no epoch, no shuffle and no batching: the builder reads the file,
+tokenises it, counts the n-grams of each order, sorts the counts, caps the cells,
+writes the regions page by page and rewrites page 0 with the header. The
 counts of an order are computed over the whole stream, not over shuffled
 mini-batches, so the file is a deterministic function of the corpus text and the
 parameters (vocabulary size, orders, cap, seed); a test builds the same small model
-twice and compares the SHA-256 of the two files.
+twice and compares the SHA-256 of the two files. There is one fitted parameter set
+and one gradient: the five mixing weights over the rungs of the ladder, fitted by
+projected gradient descent on the cross-entropy of a held-out slice of the corpus
+(Section~\ref{sec:loss}). Everything else in the file is counted.
 
 Two tokenisation modes exist because the two corpora answer two different
 questions. The \emph{stream} mode treats the training text as one token stream:
@@ -37,10 +40,11 @@ WikiText-2 ladder model (orders 1--5, $V=20\,000$, cap 100\,000) was written in
 15.9\,s; the raw-bigram variant in 6.6\,s; the Wikipedia sentence model in 31.5\,s
 (tokenise 11.4\,s, encode 18.7\,s, dictionary 20.3\,s, sentences 20.8\,s, postings
 22.6\,s, bonds 31.1\,s, written at 31.5\,s as the log of the build records). The
-schedule is one pass; there are no hyper-parameters for a learning rate, because
-nothing is optimised. The parameters that a build has are the vocabulary size, the
-orders to store, the cap, the mode, and the seed of the marks; Table~\ref{tab:files}
-lists them with the measured files.
+schedule is one pass over the counts and one convex fit over the rungs; the fit
+chooses its own step by backtracking, so there is no learning rate to set. The
+parameters that a build has are the vocabulary size, the orders to store, the cap,
+the mode, the seed of the marks and, when a slice is held out, the number of
+gradient steps; Table~\ref{tab:files} lists the models with the measured files.
 
 \begin{table*}[!t]
 \centering
@@ -82,3 +86,57 @@ lower rung, as if the cell had been present with its count. The cap is therefore
 size--quality knob that does not break the probability model, and the measured cost
 of a hard cap is reported in Section~\ref{sec:results} only where it was measured:
 we did not sweep it.
+
+\subsection{The loss}
+\label{sec:loss}
+
+The builder has always computed its smoothing constants in closed form
+(Eq.~\eqref{eq:D}): there was no objective, so there was nothing to call a loss.
+It can now hold out a slice and fit one. With \code{--dev-frac 0.1} the last tenth
+of the token stream is never counted: the vocabulary, the bond table and the header
+come from the other nine tenths, and the held-out tokens are used once, for the
+loss. For every held-out position $t$ the builder computes the probability that the
+ladder gives to the word that actually came next, at every truncation,
+$p_k(w_t)$ for $k=1,\dots,K$ --- Eq.~\eqref{eq:ladder} applied to the file's own
+rungs --- and fits the $K$ non-negative weights on the simplex,
+\begin{equation}
+\begin{split}
+  \mathcal{L}(\alpha) &= -\frac{1}{N}\sum_{t=1}^{N}\log\Big(\sum_{k=1}^{K}\alpha_k\,p_k(w_t)\Big),\\
+  &\alpha_k \ge 0,\qquad \sum\nolimits_k \alpha_k = 1.
+\end{split}
+\label{eq:loss}
+\end{equation}
+by projected gradient descent with a backtracking step, the projection onto the
+simplex being the Euclidean one. The start is the ladder as it stands, $\alpha$
+one-hot at $K$, the deepest rung alone. The gradient is closed,
+$\partial\mathcal{L}/\partial\alpha_i = -\frac{1}{N}\sum_t p_i(w_t)/p_\alpha(w_t)$,
+and the optimiser prints the loss at every step, stopping when the step stops
+reducing it or after 80 steps.
+
+On WikiText-2 ($K=5$; $1\,846\,719$ training tokens and $205\,191$ held out) the
+loss starts at $5.30433$, perplexity $201.21$, and ends at $5.29439$, perplexity
+$199.22$, after 80 steps; the fit, including the pass over the held-out tokens,
+takes 6--9\,s. The fitted weights are $(0.1751,\,0.0279,\,0,\,0,\,0.7969)$: a fifth
+of the mass moves to the one- and two-rung truncations and four fifths stays on the
+full ladder. The reading is that the deep rungs are over-confident on a fifth of
+the positions and the loss blends them down with the shallower ones, which is a
+calibration of the rungs and not new knowledge. The five numbers are written into
+the header as \code{alpha} and \code{ladder()} reads them: when they are present
+the decoder returns the mixture $\sum_k\alpha_k p_k$ rather than the deepest rung's
+distribution. On the validation set the same tables take
+$201.3 \rightarrow 199.9$ (Table~\ref{tab:loss}).
+
+What the loss is worth is bounded by what it can see. The same tables counted over
+the full training text reach $194.8$, so holding out the tenth costs $6.5$ points
+and the fit recovers $1.4$ of them. It cannot add what the held-out tenth would
+have added: it has five numbers and it only re-weights rungs already on the scale.
+The model of record therefore takes its weights from a ten-fold cross-fit: each
+fold holds out a different tenth, counts the other nine, fits the weights on its own
+tenth, and the mean of the ten weight vectors,
+$(0.1571,\,0.0168,\,0,\,0,\,0.8261)$, is written into \code{wt2.lex}. The ten fits
+agree closely, and on the validation set the file of Table~\ref{tab:wt2} goes from
+$194.8$ to $193.4$. This is not a Transformer's training loop and we do not present
+it as one: the objective is over five scalars, it is convex, and it converges in
+seconds. What it changes is the status of the file: it now carries a parameter set
+fitted by gradient descent on a held-out loss rather than computed from counts, and
+the builder has a loss curve to show before it finishes writing it.

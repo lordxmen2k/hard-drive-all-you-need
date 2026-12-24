@@ -13,7 +13,9 @@ per predicted word on a cold 256-page cache; 405.1\,MB, 197.4 bytes per training
 token, about 1.5 cents at the hard-drive price of 24 December 2026; and a read-out
 that answers 37 of 37 capital questions from the plain corpus, with no question
 lines in the training text and no template in the code, at 51.7 page reads and
-0.046\,s per question.
+0.046\,s per question. The one fitted parameter set, five mixing weights over the
+rungs, is the only part of the file a gradient touched: cross-fitted on held-out
+tenths of the corpus, it moves the same benchmark from 194.8 to 193.4.
 
 The same evidence bounds the claim. The perplexity is the quality of a good
 smoothed n-gram model, not of a neural one. The read-out knows only what its

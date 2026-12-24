@@ -13,7 +13,8 @@ import json, struct, time, re
 import numpy as np
 
 from . import bond as B
-from .store import (PAGE, Pager, Writer, build_btree, btree_get, walk_leaves, make_entries, tree_depth)
+from .store import (PAGE, Pager, Writer, build_btree, btree_get, walk_leaves, make_entries, tree_depth,
+                    read_entries)
 from .text import tokenize_stream, tokenize_sentence, normalise
 
 MAGIC = "LEXX1"
@@ -211,6 +212,11 @@ class Lexicon:
 
         ctx: list of word ids (oldest first).  tau: stop early when the leader's
         share reaches tau.  Returns dict(word, share, p, rungs, reads).
+
+        When the header carries fitted mixing weights (alpha, which build() writes
+        when it was given a held-out slice), the decoder returns the fitted mixture
+        over the rungs instead of the deepest rung alone, and stops early only when
+        all the rungs of the context have been read.
         """
         self.pager.reset_stats()
         marks = self.marks
@@ -218,25 +224,34 @@ class Lexicon:
         rungs = 0
         p = self.p0().copy()
         lead = None
+        alpha = self.h.get("alpha")             # the fitted mixing weights, when the loss was run
+        pm = np.zeros_like(p) if alpha is not None else None
+        used = 0.0
         for k in range(1, K + 1):
             e = self.bond_entry(bond_of(ctx[-k:], marks))
-            if e is None or e[2] == 0:
-                continue
-            a, ncell, tot, n1, n2, n3plus, ev1, ev2, ev3, ev_c3 = e[:10]
-            D1, D2, D3 = self.h["D"][k - 1]
-            w, c = self.bond_cells(a, ncell)
-            D = np.where(c == 1, D1, np.where(c == 2, D2, D3))
-            ev_mass = ev1 * (1 - D1) + ev2 * (2 - D2) + ev3 * (-D3) + ev_c3
-            gamma = (D1 * n1 + D2 * n2 + D3 * n3plus + ev_mass) / tot
-            p = gamma * p
-            p[w] += np.maximum(c - D, 0) / tot
-            rungs += 1
-            lead = int(np.argmax(p))
-            share = float(p[lead] / p.sum())
-            if tau is not None and share >= tau:
-                break
-        if lead is None:
-            lead = int(np.argmax(p))
+            if e is not None and e[2] != 0:
+                a, ncell, tot, n1, n2, n3plus, ev1, ev2, ev3, ev_c3 = e[:10]
+                D1, D2, D3 = self.h["D"][k - 1]
+                w, c = self.bond_cells(a, ncell)
+                D = np.where(c == 1, D1, np.where(c == 2, D2, D3))
+                ev_mass = ev1 * (1 - D1) + ev2 * (2 - D2) + ev3 * (-D3) + ev_c3
+                gamma = (D1 * n1 + D2 * n2 + D3 * n3plus + ev_mass) / tot
+                p = gamma * p
+                p[w] += np.maximum(c - D, 0) / tot
+                rungs += 1
+            if alpha is None:
+                if rungs == 0:
+                    continue
+                lead = int(np.argmax(p))
+                share = float(p[lead] / p.sum())
+                if tau is not None and share >= tau:
+                    break
+            else:
+                pm += alpha[k - 1] * p
+                used += alpha[k - 1]
+        if alpha is not None:
+            p = pm / max(used, 1e-300)
+        lead = int(np.argmax(p))
         share = float(p[lead] / max(p.sum(), 1e-300))
         return dict(word=lead, share=share, p=p, rungs=rungs, reads=self.pager.reads)
 
@@ -419,31 +434,9 @@ def _trie(vocab_words):
             np.array(sib, dtype=np.uint32), np.array(term, dtype=np.uint32))
 
 
-def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=64,
-          seed=20261224, bonds=True, sentences=True, postings=True, log=print):
-    t0 = time.time()
-    text = open(corpus, encoding="utf-8").read()
-    if mode == "stream":
-        toks = tokenize_stream(text)
-        sents = [toks]
-    else:
-        sents = tokenize_sentence(text)
-    log("tokenised %.1fs" % (time.time() - t0))
-
-    from collections import Counter
-    if mode == "stream":
-        cnt = Counter(w for s in sents for w in s)
-    else:
-        cnt = Counter(w for s in sents for w in s if w not in PUNCT_ORDER and not (len(w) == 1 and not w.isalnum()))
-    vocab_words = [w for w, _ in cnt.most_common(vocab + 1) if w != "<unk>"][:vocab]
-    stoi = {w: i + 1 for i, w in enumerate(vocab_words)}
-    V = len(vocab_words)
-    log("vocabulary %d of %d types" % (V, len(cnt)))
-
-    # encode
-    codes = []
-    starts = []
-    lens = []
+def _encode(sents, stoi, V):
+    """Token ids for a list of sentences, with 0 for a word outside the dictionary."""
+    codes, starts, lens = [], [], []
     pos = 0
     for s in sents:
         starts.append(pos)
@@ -461,13 +454,169 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
                 n += 1
         lens.append(n)
         pos += n
+    return codes, starts, lens
+
+
+def rung_probs(model, va):
+    """The ladder decoded at every order: K x L probabilities of the realised word.
+
+    Row k-1 is the distribution after the rungs 1..k; column j is position K+1+j of va.
+    """
+    h = model.h
+    K = h["K"]
+    ent = read_entries(model.pager, h["bond_root"])
+    U = ent["key"].astype(np.uint64)
+    nc = ent["b"].astype(np.int64)
+    tot = ent["c"].astype(np.float64)
+    n1 = ent["d"].astype(np.float64)
+    n2 = ent["e"].astype(np.float64)
+    n3p = ent["f"].astype(np.float64)
+    ev1 = ent["g"].astype(np.float64)
+    ev2 = ent["h"].astype(np.float64)
+    ev3 = ent["i"].astype(np.float64)
+    evc = ent["j"].astype(np.float64)
+    raw = model.pager.span(h["bcells_off"] * PAGE, int(h["n_bcells"]) * 8)
+    cells = np.frombuffer(raw, dtype=np.uint32)
+    cw = cells[0::2].astype(np.int64)
+    cc = cells[1::2].astype(np.float64)
+    kidx = np.repeat(np.arange(len(U), dtype=np.int64), nc)
+    coord = kidx * (1 << 32) + cw
+    P0 = model.p0()
+    L = len(va) - 1 - K
+    tgt = va[K + 1:K + 1 + L]
+    out = np.empty((K, L), dtype=np.float64)
+    for Kuse in range(1, K + 1):
+        p = P0[tgt].copy()
+        for k in range(1, Kuse + 1):
+            kk, ww = B.keys_for(va, k, model.marks)
+            idx = np.searchsorted(U, kk).astype(np.int64)
+            ok = idx < len(U)
+            ok[ok] = U[idx[ok]] == kk[ok]
+            target = idx * (1 << 32) + ww.astype(np.int64)
+            pos = np.clip(np.searchsorted(coord, target), 0, len(coord) - 1)
+            hit = ok & (coord[pos] == target)
+            idxc = np.clip(idx, 0, len(U) - 1)
+            c = np.where(hit, cc[pos], 0.0)
+            off = K - (k - 1)
+            sl = slice(off, off + L)
+            c = c[sl]
+            ok = ok[sl]
+            idxc = idxc[sl]
+            t = np.where(ok, tot[idxc], 0.0)
+            nz = t > 0
+            D1, D2, D3 = h["D"][k - 1]
+            D = np.where(c == 1, D1, np.where(c == 2, D2, D3))
+            gamma = (D1 * n1[idxc] + D2 * n2[idxc] + D3 * n3p[idxc] + ev1[idxc] * (1 - D1)
+                     + ev2[idxc] * (2 - D2) - ev3[idxc] * D3 + evc[idxc]) / np.where(nz, t, 1.0)
+            term = np.where(c > 0, np.maximum(c - D, 0.0) / np.where(nz, t, 1.0), 0.0)
+            p = np.where(nz, term + gamma * p, p)
+        out[Kuse - 1] = p
+    return out
+
+
+def _simplex(x):
+    """Euclidean projection of x onto the probability simplex (Duchi et al.)."""
+    u = np.sort(x)[::-1]
+    css = np.cumsum(u)
+    idx = np.arange(1, len(x) + 1)
+    cond = u - (css - 1.0) / idx > 0
+    rho = idx[cond][-1]
+    theta = (css - 1.0)[cond][-1] / rho
+    return np.maximum(x - theta, 0.0)
+
+
+def fit_mixture(P, iters=60, log=print):
+    """Fit the mixing weights over the rungs by cross-entropy on held-out tokens.
+
+    P is the K x L matrix of rung probabilities from rung_probs().  The weights
+    alpha lie on the simplex and minimise -mean(log sum_k alpha_k P_k) by
+    projected gradient descent with a backtracking step.  Returns (alpha, trace),
+    trace being the (iteration, nll) pairs of the loss.
+    """
+    K, L = P.shape
+    a = np.zeros(K)
+    a[-1] = 1.0                              # the ladder as built: the deepest rung alone
+
+    def obj(v):
+        pm = np.clip(v @ P, 1e-300, None)
+        return float(-np.log(pm).mean()), pm
+
+    f, pm = obj(a)
+    trace = [(0, f)]
+    log("loss 0 nll %.5f ppl %.2f alpha %s" % (f, np.exp(f), np.array2string(a, precision=3)))
+    step = 0.5
+    for it in range(1, iters + 1):
+        g = -(P / pm).mean(axis=1)
+        while True:
+            an = _simplex(a - step * g)
+            fn, pmn = obj(an)
+            if fn <= f - 1e-12 or step < 1e-10:
+                break
+            step *= 0.5
+        if fn > f:
+            break
+        a, f, pm = an, fn, pmn
+        trace.append((it, f))
+        log("loss %d nll %.5f ppl %.2f step %.2g alpha %s"
+            % (it, f, np.exp(f), step, np.array2string(a, precision=4)))
+        step *= 1.5
+    return a, trace
+
+
+def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=64,
+          seed=20261224, bonds=True, sentences=True, postings=True, dev_frac=0.0,
+          loss_iters=60, dev_fold=None, log=print):
+    t0 = time.time()
+    text = open(corpus, encoding="utf-8").read()
+    dev_words = []
+    if mode == "stream":
+        toks = tokenize_stream(text)
+        if dev_fold is not None:
+            i, n = dev_fold
+            a = int(len(toks) * i / n)
+            b = int(len(toks) * (i + 1) / n)
+            sents, dev_words = [toks[:a] + toks[b:]], toks[a:b]
+        elif dev_frac > 0.0:
+            cut = max(1, int(len(toks) * (1.0 - dev_frac)))
+            sents, dev_words = [toks[:cut]], toks[cut:]
+        else:
+            sents = [toks]
+    else:
+        sents = tokenize_sentence(text)
+        if dev_frac > 0.0:
+            n = sum(len(s) for s in sents)
+            cut = max(1, int(n * (1.0 - dev_frac)))
+            acc, i = 0, 0
+            while i < len(sents) - 1 and acc + len(sents[i]) <= cut:
+                acc += len(sents[i])
+                i += 1
+            dev_words = [w for s in sents[i:] for w in s]
+            sents = sents[:max(i, 1)]
+    log("tokenised %.1fs" % (time.time() - t0))
+
+    from collections import Counter
+    if mode == "stream":
+        cnt = Counter(w for s in sents for w in s)
+    else:
+        cnt = Counter(w for s in sents for w in s if w not in PUNCT_ORDER and not (len(w) == 1 and not w.isalnum()))
+    vocab_words = [w for w, _ in cnt.most_common(vocab + 1) if w != "<unk>"][:vocab]
+    stoi = {w: i + 1 for i, w in enumerate(vocab_words)}
+    V = len(vocab_words)
+    log("vocabulary %d of %d types" % (V, len(cnt)))
+
+    # encode
+    codes, starts, lens = _encode(sents, stoi, V)
     ids = np.array(codes, dtype=np.int32)
     starts = np.array(starts, dtype=np.int64)
     lens = np.array(lens, dtype=np.int32)
+    dev_ids = (np.array(_encode([dev_words], stoi, V)[0], dtype=np.int32)
+               if dev_words else np.zeros(0, dtype=np.int32))
     N = len(ids)
     if N == 0 or V == 0:
         raise ValueError("corpus %s is empty: nothing to train on" % corpus)
     log("encoded %d tokens in %d sentences %.1fs" % (N, len(sents), time.time() - t0))
+    if len(dev_ids):
+        log("held out the last %d of %d tokens for the loss" % (len(dev_ids), N + len(dev_ids)))
 
     rng = np.random.default_rng(seed)
     n_marks = V + 1 + len(PUNCT_ORDER)
@@ -647,11 +796,35 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
     h["n_pages"] = w.n_pages
     h["build_seconds"] = round(time.time() - t0, 1)
     w.close()
-    # header
-    blob = json.dumps(h).encode("utf-8")
-    assert len(blob) < PAGE
-    with open(out, "r+b") as f:
-        f.seek(0)
-        f.write(blob + b"\0" * (PAGE - len(blob)))
+
+    def _write_header():
+        blob = json.dumps(h).encode("utf-8")
+        assert len(blob) < PAGE
+        with open(out, "r+b") as f:
+            f.seek(0)
+            f.write(blob + b"\0" * (PAGE - len(blob)))
+
+    _write_header()
+    # the loss: fit the mixing weights over the rungs on the held-out tokens
+    if len(dev_ids) > 0 and h.get("K", 0) > 0:
+        tf = time.time()
+        m = Lexicon.load(out, cache=8192)
+        P = rung_probs(m, dev_ids)
+        alpha, trace = fit_mixture(P, iters=loss_iters, log=log)
+        h["alpha"] = [float(x) for x in alpha]
+        h["loss"] = dict(split="held_out_fold" if dev_fold is not None else "held_out_tail",
+                         dev_tokens=int(len(dev_ids)),
+                         iters=int(len(trace) - 1),
+                         nll0=round(float(trace[0][1]), 5), nll=round(float(trace[-1][1]), 5),
+                         ppl0=round(float(np.exp(trace[0][1])), 2),
+                         ppl=round(float(np.exp(trace[-1][1])), 2))
+        h["loss"]["seconds"] = round(time.time() - tf, 1)
+        if dev_fold is not None:
+            h["loss"]["fold"] = "%d of %d" % (dev_fold[0] + 1, dev_fold[1])
+        log("the loss fit %d held-out tokens: ppl %.2f -> %.2f in %.1fs, alpha %s"
+            % (len(dev_ids), h["loss"]["ppl0"], h["loss"]["ppl"], h["loss"]["seconds"],
+               np.array2string(alpha, precision=4)))
+        h["build_seconds"] = round(time.time() - t0, 1)
+        _write_header()
     log("wrote %s: %.1f MB in %.1fs" % (out, (h["n_pages"] * PAGE) / 1e6, time.time() - t0))
     return h

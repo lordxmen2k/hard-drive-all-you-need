@@ -122,6 +122,25 @@ def test_refuses_bad_input(tmp_path):
         Lexicon.load(str(tmp_path / "missing.lex"))
 
 
+def test_the_loss_is_fitted_and_written_to_the_model(tmp_path):
+    corpus = tmp_path / "tiny.txt"
+    corpus.write_text(TEXT * 6, encoding="utf-8")
+    out = tmp_path / "fit.lex"
+    h = build(str(corpus), str(out), vocab=500, mode="stream", orders=(1, 2, 3), cap=32,
+              dev_frac=0.3, loss_iters=15, log=lambda *a: None)
+    assert "alpha" in h and abs(sum(h["alpha"]) - 1.0) < 1e-9
+    assert min(h["alpha"]) >= 0.0
+    assert h["loss"]["dev_tokens"] > 0
+    assert h["loss"]["ppl"] <= h["loss"]["ppl0"] + 1e-9        # a loss that goes down
+    m = Lexicon.load(str(out))
+    assert m.h["alpha"] == h["alpha"]
+    assert "alpha" not in build(str(corpus), str(tmp_path / "plain.lex"), vocab=500, mode="stream",
+                                orders=(1, 2, 3), cap=32, log=lambda *a: None)
+    ctx = [m.word_id(w) for w in "the capital of norway".split()]
+    r = m.ladder(ctx)
+    assert abs(float(r["p"].sum()) - 1.0) < 1e-6
+
+
 def test_model_without_bonds_is_a_backing_distribution(tmp_path):
     corpus = tmp_path / "c.txt"
     corpus.write_text(TEXT, encoding="utf-8")

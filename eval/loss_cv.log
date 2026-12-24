@@ -1,0 +1,14 @@
+fold 1 of 10: dev ppl 196.51 -> 195.03 (25s) alpha [0.1511 0.0194 0.     0.     0.8295]
+fold 2 of 10: dev ppl 209.56 -> 207.31 (48s) alpha [0.1872 0.0132 0.     0.     0.7996]
+fold 3 of 10: dev ppl 197.99 -> 196.67 (73s) alpha [0.1501 0.     0.     0.     0.8499]
+fold 4 of 10: dev ppl 197.32 -> 195.82 (95s) alpha [0.1539 0.0177 0.     0.     0.8284]
+fold 5 of 10: dev ppl 189.84 -> 188.47 (118s) alpha [0.1435 0.0319 0.     0.     0.8246]
+fold 6 of 10: dev ppl 183.28 -> 182.08 (140s) alpha [0.1459 0.     0.     0.     0.8541]
+fold 7 of 10: dev ppl 185.17 -> 183.83 (166s) alpha [0.1444 0.0195 0.     0.     0.8361]
+fold 8 of 10: dev ppl 195.98 -> 194.46 (191s) alpha [0.1532 0.0201 0.     0.     0.8267]
+fold 9 of 10: dev ppl 197.67 -> 195.91 (213s) alpha [0.1669 0.0181 0.     0.     0.8149]
+fold 10 of 10: dev ppl 201.21 -> 199.22 (236s) alpha [0.1751 0.0279 0.     0.     0.7969]
+mean alpha [0.1571 0.0168 0.     0.     0.8261]
+per-fold ppl0 195.45 ppl 193.88
+wrote alpha into data/wt2.lex in 236s
+EXIT=0

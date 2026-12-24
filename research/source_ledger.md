@@ -65,6 +65,8 @@ here.  Status: `verified` = the identifier was fetched and read on the date show
 | E11 | Counted PPMI+SVD geometry (k=128, 30k vocabulary): smoothed bigram 443.2; Born-only 58 080.1; mixed λ 0.30 820.9, 0.50 597.9, 0.70 492.8, 0.85 450.0, 0.95 437.2 | eval/geometry_sphere.log | 2026-12-24 |
 | E12 | Question-augmented ladder control: 29/29 frames seen in its training text, 0/8 held out | eval/qa_augmented.log | 2026-12-24 |
 | E13 | V=50 000 model of the same corpus: 149.9 MB, build 30.2 s, 36/37 with Botswana abstaining; Gaborone is type rank 50 631 | eval/wiki50k_build.log, eval/wiki50k_qa.log | 2026-12-24 |
+| E14 | Ruled, role-free head-word association table (opening word given any unordered pair of non-function words): 20 971 390 rows, 9 630 521 keys, 19 076 233 cells; 17/37 capitals; Zorgland abstains (out of vocabulary), Norway's king abstains, Atlantis→named; worse than the read-out, not shipped | eval/_assoc_heads.log | 2026-12-24 |
+| E15 | The loss (paper Eq. 8): tables on nine tenths (367.8 MB), weights fitted on the held-out tenth and dev 201.21 → 199.22, valid 201.3 → 199.9; ten-fold cross-fit mean dev 195.45 → 193.88, mean weights (0.1571, 0.0168, 0, 0, 0.8261) written into wt2.lex, valid 194.8 → 193.4; fit 6–9 s per fold | eval/loss_cv.json, eval/loss_cv.log, eval/loss_fit.log, eval/wt2_fit_results.json | 2026-12-24 |
 
 ## F. Data and corpus construction
 

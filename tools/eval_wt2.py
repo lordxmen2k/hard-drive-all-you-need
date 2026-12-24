@@ -52,6 +52,8 @@ def lookup(kk, ww):
 res = {}
 L = len(va) - 1 - K
 tgt = va[K + 1:K + 1 + L]
+alpha = h.get("alpha")                     # the fitted mixing weights, when the loss was run
+pmix = np.zeros(L, dtype=np.float64)
 for Kuse in range(1, K + 1):
     p = P0[tgt].copy()
     for k in range(1, Kuse + 1):
@@ -71,6 +73,13 @@ for Kuse in range(1, K + 1):
     ppl = float(np.exp(-np.log(np.clip(p, 1e-300, None)).mean()))
     res[Kuse] = round(ppl, 1)
     print("ladder K=%d ppl %.1f (%.0fs)" % (Kuse, ppl, time.time() - t0))
+    if alpha is not None:
+        pmix += alpha[Kuse - 1] * p
+if alpha is not None:
+    ppl = float(np.exp(-np.log(np.clip(pmix, 1e-300, None)).mean()))
+    res["mixture"] = round(ppl, 1)
+    res["alpha"] = [round(float(x), 4) for x in alpha]
+    print("mixture over the rungs (fitted alpha) ppl %.1f (%.0fs)" % (ppl, time.time() - t0))
 
 # page reads per predicted word on the paged ladder (cold cache), sampled positions
 m2 = Lexicon.load(MODEL, cache=256)

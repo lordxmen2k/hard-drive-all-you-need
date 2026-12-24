@@ -31,6 +31,14 @@ python3 tools/parse_simplewiki.py
 python3 -m lexicon.train --corpus data/wt2_train.txt \
   --out data/wt2.lex --mode stream --vocab 20000 \
   --orders 1,2,3,4,5 --cap 100000
+# ---- hold out a tenth and fit the mixing weights (the loss of Eq. 8)
+python3 -m lexicon.train --corpus data/wt2_train.txt \
+  --out data/wt2_fit.lex --mode stream --vocab 20000 \
+  --orders 1,2,3,4,5 --cap 100000 --no-sentences --no-postings \
+  --dev-frac 0.1 --loss-iters 80
+# ---- the ten-fold cross-fit that writes the weights into wt2.lex
+python3 tools/fit_loss_folds.py data/wt2_train.txt data/wt2.lex
+
 # ---- the bigram model (order 1 only)
 python3 -m lexicon.train --corpus data/wt2_train.txt \
   --out data/wt2_bigram.lex --mode stream --vocab 20000 \
@@ -185,6 +193,11 @@ E12 & question-augmented ladder control: 29/29 frames seen, 0/8 held out &
 \code{eval/qa\_augmented.log} \\
 E13 & $V=50$k model (149.9\,MB, build 30.2\,s): 36/37, Botswana abstains; Gaborone
 is type rank 50\,631 of the corpus & \code{eval/wiki50k\_qa.log}, \code{eval/wiki50k\_build.log} \\
+E14 & ruled head-word association table: 20\,971\,390 rows, 9\,630\,521 keys,
+19\,076\,233 cells, 17/37 capitals, abstains on Zorgland; worse than the read-out & \code{eval/\_assoc\_heads.log} \\
+E15 & the loss of Eq.~\eqref{eq:loss}: one split dev 201.21 $\rightarrow$ 199.22 and
+valid 201.3 $\rightarrow$ 199.9; ten-fold cross-fit mean dev 195.45 $\rightarrow$
+193.88, weights in \code{wt2.lex}, valid 194.8 $\rightarrow$ 193.4 & \code{eval/loss\_cv.json} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -216,7 +229,7 @@ justifies the rules that survived.
 \centering
 \small
 \captionof{table}{Query methods tried on the same 37 questions, in order, with their best
-recorded score. Rows 1--4 were prototypes not kept as package code.}
+recorded score. Rows 1--5 were prototypes not kept as package code.}
 \label{tab:attempts}
 \setlength{\tabcolsep}{2.5pt}
 \footnotesize
@@ -228,6 +241,7 @@ $\pm 8$-word window co-occurrence PMI & 15/37 \\
 Sentence conjunction, top-40 function words & 0/37 \\
 Frame matching, loose gaps (v1 / v2) & 22/37, 11/37 \\
 Question-augmented corpus, ladder & 29/29, 0/8 held out \\
+Ruled head-word association table & 17/37 \\
 Echo (reverse) reading & not evaluated; crash \\
 \midrule
 Frame read-out, fixed rules (this paper) & \textbf{37/37} \\
@@ -242,7 +256,15 @@ is not among the top function words and ``what'' is not a function word at all; 
 loose-gap frame matched ``capital of maharashtra'' for many countries because a
 subdivision reference can share the frame words while sitting in another sentence;
 and the question-augmented ladder failed on held-out questions because the ladder
-is a next-word predictor, not a reader. The echo reading was an attempt to match
+is a next-word predictor, not a reader. The ruled association table was the last
+attempt before the read-out was fixed: for any unordered pair of non-function words
+it stored the word that opened the most sentences containing both, $20\,971\,390$
+rows over $9\,630\,521$ keys and $19\,076\,233$ cells; a question was answered by
+reading its pair. It reaches 17 of 37: the opening word of a pair is usually a
+frame word, so the table answers ``persian'' for Afghanistan, ``50'' for Algeria
+and ``language'' for Bahrain, and it abstains on a question whose country is not
+in the table. A role-free co-occurrence table cannot tell a capital from a
+language, which is the same reason the PMI row missed. The echo reading was an attempt to match
 reversed contexts; its prototype crashed and it was superseded before an evaluation
 could be recorded.
 

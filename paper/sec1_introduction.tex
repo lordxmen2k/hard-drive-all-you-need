@@ -26,10 +26,13 @@ take the limiting case of that trade: a model whose \emph{only} copy is a file, 
 a query path that reads the file page by page, with the count of pages reported at
 every step.
 
-The model we describe, the \emph{Lexicon}, is not a neural network and has no
-learned parameters in the gradient sense. It is trained by one streaming pass over
-a text file, which writes one model file; it is queried through a fixed, generic
-procedure that knows nothing about the question being asked. Its parts are old
+The model we describe, the \emph{Lexicon}, is not a neural network. What it counts
+it stores as counts; the one parameter set it learns --- five mixing weights over
+the rungs of its decoder, fitted by gradient descent on the cross-entropy of a
+held-out tenth of the corpus --- is five floats in the header of the file. It is
+trained by one streaming pass over a text file, which writes one model file; it is
+queried through a fixed, generic procedure that knows nothing about the question
+being asked. Its parts are old
 ideas assembled in one place: a compact trie dictionary, Kneser--Ney
 smoothing~\cite{kn95,chen98}, an inverted index of sentences, a content-addressed
 memory of contexts\footnote{We call the 64-bit address of a context a \emph{bond}.

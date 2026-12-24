@@ -24,6 +24,11 @@ answers questions and predicts words by reading pages.
   lookup is `1 + ceil(log_341(M/68))` page reads (3 at 5.6 million keys), and the pager counts
   every page it reads;
 - the **ladder decoder** is modified Kneser–Ney run down the rungs of the bond ladder;
+- the **loss** is one parameter set that is fitted rather than counted: five mixing weights over
+  the rungs. With `--dev-frac 0.1` the builder holds out the last tenth of the corpus, fits the
+  weights by projected gradient descent on its cross-entropy, prints the loss at every step and
+  writes the weights into the header; `ladder()` returns the mixture when they are there
+  (194.8 to 193.4 on WikiText-2 validation with the weights cross-fitted over ten folds);
 - the **query decode** is a frame read-out: one token of the question is the hole, the rest
   is a frame matched against the model's own sentences, and the word in the hole is read from
   the sentence flank.  No question templates are in the code: the training file is plain text.
@@ -45,6 +50,13 @@ python3 -m lexicon.train --corpus data/wt2_train.txt --out data/wt2.lex \
        --mode stream --vocab 20000 --orders 1,2,3,4,5 --cap 100000
 python3 tools/eval_wt2.py data/wt2.lex
 
+# 3b. the same with the loss: hold out a tenth, fit the mixing weights, write them into the file
+python3 -m lexicon.train --corpus data/wt2_train.txt --out data/wt2_fit.lex \
+       --mode stream --vocab 20000 --orders 1,2,3,4,5 --cap 100000 \
+       --no-sentences --no-postings --dev-frac 0.1 --loss-iters 80
+#   the ten-fold cross-fit that writes the mean weights into data/wt2.lex
+python3 tools/fit_loss_folds.py data/wt2_train.txt data/wt2.lex
+
 # 4. the measurements, the tests
 python3 tools/eval_qa.py
 python3 -m pytest tests/ -q
@@ -58,6 +70,7 @@ sh build/build.sh          # or: make paper
 | what | number | file |
 | --- | --- | --- |
 | WikiText-2 word-level ppl, 20k vocabulary | raw bigram 237.5; ladder K=1 271.3, K=2 205.9, K=3 197.5, K=4 195.9, **K=5 194.8** | `eval/wt2_results.json` |
+| the loss, held-out tenth, 5 mixing weights | dev 201.21 → 199.22, valid 201.3 → 199.9 (tables on 90%); ten-fold mean weights: dev 195.45 → 193.88, valid 194.8 → **193.4** | `eval/loss_cv.json`, `eval/wt2_fit_results.json` |
 | WT2 model file | 405.1 MB, 5 610 041 keys, 7 590 292 cells, 197.4 bytes/token, built in 15.9 s | `eval/wt2_results.json` |
 | page reads per predicted word (cold cache) | mean 14.4, median 12, max 41 | `eval/wt2_results.json` |
 | raw bigram model | 11.0 MB, 6.6 s, 2.4 reads/word | `eval/wt2_bigram_results.json` |

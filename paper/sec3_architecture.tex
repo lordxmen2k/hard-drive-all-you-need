@@ -116,8 +116,10 @@ $D_1,D_2,D_3$ by count, and $E$ is the sum of the discounted counts of the evict
 cells, $E=ev_1(1-D_1)+ev_2(2-D_2)+ev_4-ev_3D_3$. If the bond is absent the rung is
 simply skipped. The recursion is linear in $p$ and touches only the cells of the
 rung: it costs one bond lookup and one cell read per rung, which is the cost we
-measure in Section~\ref{sec:results}. Nothing about the ladder is learned by
-gradient descent; the counts and the nine discounts are the whole model.
+measure in Section~\ref{sec:results}. Nothing in the ladder's tables is learned by
+gradient descent: they are counts and nine discounts. One thing is: when a slice of
+the corpus is held out, the five mixing weights over the rungs are fitted by
+gradient descent on its cross-entropy (Section~\ref{sec:loss}).
 
 \subsection{The storage engine}
 \label{sec:storage}

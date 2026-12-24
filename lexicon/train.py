@@ -18,11 +18,16 @@ def main(argv=None):
     p.add_argument("--no-bonds", action="store_true")
     p.add_argument("--no-sentences", action="store_true")
     p.add_argument("--no-postings", action="store_true")
+    p.add_argument("--dev-frac", type=float, default=0.0,
+                   help="hold out this fraction of the corpus and fit the mixing weights on it")
+    p.add_argument("--loss-iters", type=int, default=60, help="projected gradient steps of the fit")
     a = p.parse_args(argv)
     orders = tuple(int(x) for x in a.orders.split(",") if x.strip())
     h = build(a.corpus, a.out, vocab=a.vocab, mode=a.mode, orders=orders, cap=a.cap, seed=a.seed,
-              bonds=not a.no_bonds, sentences=not a.no_sentences, postings=not a.no_postings)
-    print("model:", a.out, "keys", h.get("K"), "sentences", h["n_sents"], "tokens", h["n_tokens"])
+              bonds=not a.no_bonds, sentences=not a.no_sentences, postings=not a.no_postings,
+              dev_frac=a.dev_frac, loss_iters=a.loss_iters)
+    print("model:", a.out, "keys", h.get("K"), "sentences", h["n_sents"], "tokens", h["n_tokens"],
+          "loss", h.get("loss"))
 
 
 if __name__ == "__main__":

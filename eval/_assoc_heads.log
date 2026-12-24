@@ -1,0 +1,30 @@
+sentences 1119239 12s
+rows 20971390 56s
+unique pairs 9630521 cells 19076233 61s
+FAIL afghanistan  exp kabul        got persian      conf 0.08 hit
+FAIL algeria      exp algiers      got 50           conf 0.17 hit
+FAIL australia    exp canberra     got australian   conf 0.07 hit
+FAIL bahrain      exp manama       got language     conf 0.20 hit
+FAIL bosnia       exp sarajevo     got siege        conf 0.50 hit
+FAIL colombia     exp bogota       got argentina    conf 0.10 hit
+FAIL denmark      exp copenhagen   got village      conf 0.12 hit
+FAIL egypt        exp cairo        got alexandria   conf 0.17 hit
+FAIL france       exp paris        got None         conf 0.00 too few words
+FAIL greece       exp athens       got original     conf 0.12 hit
+FAIL iran         exp tehran       got romanized    conf 0.33 hit
+FAIL japan        exp tokyo        got svg          conf 0.51 hit
+FAIL jordan       exp amman        got their        conf 0.25 hit
+FAIL kenya        exp nairobi      got means        conf 0.20 hit
+FAIL lebanon      exp beirut       got 4            conf 0.11 hit
+FAIL malta        exp valletta     got near         conf 0.25 hit
+FAIL norway       exp oslo         got gallery      conf 0.25 hit
+FAIL slovakia     exp bratislava   got very         conf 0.20 hit
+FAIL uganda       exp kampala      got channel      conf 0.33 hit
+FAIL venezuela    exp caracas      got m            conf 0.17 hit
+capitals 17/37 61s
+CONTROL What is the capital of Atlantis?    -> ('named', 0.125, 'hit')
+CONTROL What is the capital of Zorgland?    -> (None, 0.0, 'oov:zorgland')
+CONTROL What is the colour of France?       -> (None, 0.0, 'too few words')
+CONTROL What is the capital of the Moon?    -> ('bern', 1.0, 'hit')
+CONTROL Who is the king of Norway?          -> (None, 0.0, 'too few words')
+EXIT=0

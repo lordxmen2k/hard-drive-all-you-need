@@ -65,8 +65,10 @@ modified Kneser--Ney ladder over the rungs of the bond table; a question is
 answered by fitting its remaining tokens as a frame onto the model's own
 sentences and reading out the word in the hole. Trained on WikiText-2 in 15.9\,s
 on two CPU cores, the model file is 405.1\,MB and reaches 194.8 word-level
-perplexity at a 20\,000-word vocabulary (a raw bigram over the same data: 237.5);
-the ladder costs 14.4 page reads per predicted word on a cold cache. A 184.7\,MB
+perplexity at a 20\,000-word vocabulary (a raw bigram over the same data: 237.5),
+or 193.4 with the one parameter set it learns: five mixing weights over the rungs of
+the ladder, fitted by gradient descent on the cross-entropy of a held-out tenth of
+the corpus; the ladder costs 14.4 page reads per predicted word on a cold cache. A 184.7\,MB
 model of Simple Wikipedia answers 37 of 37 capital questions from the plain
 corpus, with no question lines in the training text and no template in the code,
 in 0.046\,s and 51.7 page reads per question. We also report what fails: a

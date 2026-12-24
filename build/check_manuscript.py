@@ -124,6 +124,27 @@ def expected_numbers():
     q50 = json.load(open(ev / "wiki50k_qa_results.json"))
     need.append(("%d/%d" % (q50["exact"], q50["n"]), "50k model exact"))
     need.append((thin(50631), "rank of Gaborone"))
+    # the loss: the held-out split, the ten-fold cross-fit, the model of record
+    fit = json.load(open(ev / "wt2_fit_results.json"))
+    need.append(("%.1f" % fit["5"], "valid ppl of the fitted tables without the weights"))
+    need.append(("%.1f" % fit["mixture"], "valid ppl with the fitted weights"))
+    need.append(("%.1f" % fit["file_mb"], "MB of the tables counted on nine tenths"))
+    lf = open(ev / "loss_fit.log").read()
+    m = re.search(r"the loss fit (\d+) held-out tokens: ppl ([0-9.]+) -> ([0-9.]+)", lf)
+    if not m:
+        raise SystemExit("loss_fit.log misses the fit line; rerun the train with --dev-frac")
+    need.append((m.group(2), "held-out ppl before the loss"))
+    need.append((m.group(3), "held-out ppl after the loss"))
+    need.append((thin(int(m.group(1))), "held-out tokens"))
+    cv = json.load(open(ev / "loss_cv.json"))
+    need.append(("%.2f" % cv["mean_ppl0"], "mean fold held-out ppl before"))
+    need.append(("%.2f" % cv["mean_ppl"], "mean fold held-out ppl after"))
+    for a in cv["alpha"]:
+        if a > 0:
+            need.append(("%.4f" % a, "cross-fitted weight"))
+    need.append(("%.1f" % wt2["mixture"], "full model valid ppl with the weights"))
+    for tag in ["5.30433", "5.29439", "0.1751", "0.0279", "0.7969"]:
+        need.append((tag, "the loss curve and the fitted weights"))
     return need
 
 
