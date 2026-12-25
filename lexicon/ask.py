@@ -6,7 +6,7 @@ import argparse, json, time
 from .model import Lexicon
 
 
-def ask_once(model, question, tau=0.5, gapmax=5, df_max=60000, evidence=False):
+def ask_once(model, question, tau=0.5, gapmax=None, df_max=60000, evidence=False):
     t0 = time.time()
     r = model.ask(question, tau=tau, gapmax=gapmax, df_max=df_max)
     out = dict(question=question,
@@ -28,7 +28,7 @@ def main(argv=None):
     p.add_argument("--model", required=True)
     p.add_argument("questions", nargs="+")
     p.add_argument("--tau", type=float, default=0.5)
-    p.add_argument("--gapmax", type=int, default=5)
+    p.add_argument("--gapmax", type=int, default=None)
     p.add_argument("--df-max", type=int, default=60000)
     p.add_argument("--evidence", action="store_true")
     p.add_argument("--json", action="store_true")

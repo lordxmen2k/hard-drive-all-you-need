@@ -343,8 +343,21 @@ class Lexicon:
             p -= 1
         return None
 
-    def ask(self, question, tau=0.5, gapmax=5, df_max=60000):
-        """Read out the answer word for a question.  Returns dict(word, share, hits, hole, reads, evidence)."""
+    def ask(self, question, tau=0.5, gapmax=None, df_max=60000):
+        """Read out the answer word for a question, in any word order.
+
+        The read-out itself lives in lexicon/query.py.
+        """
+        from . import query
+        return query.ask(self, question, tau=tau,
+                         gapmax=query.GAPMAX if gapmax is None else gapmax, df_max=df_max)
+
+    def ask_ordered(self, question, tau=0.5, gapmax=5, df_max=60000):
+        """The first read-out: the question is a frame whose words must appear in order.
+
+        Kept for the record (it is the read-out the paraphrase table was measured with);
+        ask() is the read-out the package ships.
+        """
         self.pager.reset_stats()
         toks = re.findall(r"[a-z]+(?:['\-][a-z]+)*|[0-9]+", normalise(question))
         qt = [self.word_id(t) for t in toks]

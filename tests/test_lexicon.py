@@ -23,6 +23,8 @@ Oslo is a city in Norway. Stockholm is a city in Sweden. Paris is a city in Fran
 Tokyo is a city in Japan. Nairobi is a city in Kenya. Santiago is a city in Chile.
 Ottawa is a city in Canada. Lusaka is a city in Zambia. Accra is a city in Ghana.
 Havana is a city in Cuba. Bergen is a city in Norway. Gothenburg is a city in Sweden.
+The krone is the currency of Norway. The krona is the currency of Sweden.
+The krone is the currency of Denmark. The franc is the currency of France.
 """
 
 
@@ -89,6 +91,34 @@ def test_ask_abstains_without_evidence(model):
     assert m.ask("What is the capital of Atlantis?")["word"] is None
     assert m.ask("")["word"] is None
     assert m.ask("???")["word"] is None
+
+
+def test_ask_ignores_word_order(model):
+    m = Lexicon.load(model)
+    base = m.ask("What is the capital of Norway?")
+    assert m.word(base["word"]) == "oslo"
+    for q in ["capital Norway of the what is", "Norway the capital of is what",
+              "the of capital what Norway is", "Norway what is the capital of"]:
+        r = m.ask(q)
+        assert r["word"] == base["word"], (q, m.word(r["word"]) if r["word"] else None)
+        assert r["hole"] == base["hole"] and r["hits"] == base["hits"]
+
+
+def test_ask_answers_another_relation(model):
+    m = Lexicon.load(model)
+    for q, a in [("What is the currency of Norway?", "krone"),
+                 ("What is the currency of Sweden?", "krona"),
+                 ("currency Norway of what the is", "krone"),
+                 ("The currency of France is?", "franc")]:
+        r = m.ask(q)
+        assert r["word"] is not None, q
+        assert m.word(r["word"]) == a, (q, m.word(r["word"]))
+
+
+def test_ask_abstains_on_a_relation_the_text_never_states(model):
+    m = Lexicon.load(model)
+    assert m.ask("What is the population of Norway?")["word"] is None
+    assert m.ask("What is the official language of Norway?")["word"] is None
 
 
 def test_ask_refuses_low_confidence(model):

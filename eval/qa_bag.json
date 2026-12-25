@@ -1,0 +1,2345 @@
+{
+ "readout": "lexicon/query.py: the question is a bag; the frame is the bag minus a hole; the most specific frame that matches is read; the answer is the content word on the far side of the sentence's copula, or outside the span",
+ "model": "data/wiki.lex",
+ "tau": 0.5,
+ "gapmax": 3,
+ "df_max": 60000,
+ "pair_cut": "func_cut",
+ "tie": "abstain on a tie",
+ "capitals37": {
+  "exact": 35,
+  "abstain": 2,
+  "wrong": 0,
+  "unknown": 0,
+  "n": 37,
+  "mean_reads": 72.5,
+  "max_reads": 192,
+  "mean_seconds": 0.0151
+ },
+ "capitals_detail": [
+  {
+   "question": "What is the capital of Afghanistan?",
+   "expected": "kabul",
+   "answer": "kabul",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 27,
+   "min_ins": 3,
+   "page_reads": 159,
+   "seconds": 0.0322,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Algeria?",
+   "expected": "algiers",
+   "answer": "algiers",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 7,
+   "min_ins": 0,
+   "page_reads": 35,
+   "seconds": 0.0089,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Australia?",
+   "expected": "canberra",
+   "answer": "canberra",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 43,
+   "min_ins": 1,
+   "page_reads": 180,
+   "seconds": 0.035,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Bahrain?",
+   "expected": "manama",
+   "answer": "manama",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 7,
+   "min_ins": 1,
+   "page_reads": 106,
+   "seconds": 0.0203,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Bangladesh?",
+   "expected": "dhaka",
+   "answer": "dhaka",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 14,
+   "min_ins": 3,
+   "page_reads": 78,
+   "seconds": 0.0161,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Bosnia?",
+   "expected": "sarajevo",
+   "answer": "sarajevo",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 4,
+   "min_ins": 1,
+   "page_reads": 65,
+   "seconds": 0.0107,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Botswana?",
+   "expected": "gaborone",
+   "answer": "gaborone",
+   "share": 1.0,
+   "hits": 2,
+   "hole": [
+    607
+   ],
+   "cand": 3,
+   "min_ins": 0,
+   "page_reads": 21,
+   "seconds": 0.0064,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Canada?",
+   "expected": "ottawa",
+   "answer": "ottawa",
+   "share": 1.0,
+   "hits": 3,
+   "hole": [
+    607
+   ],
+   "cand": 29,
+   "min_ins": 0,
+   "page_reads": 143,
+   "seconds": 0.0251,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Colombia?",
+   "expected": "bogota",
+   "answer": "bogota",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 11,
+   "min_ins": 1,
+   "page_reads": 156,
+   "seconds": 0.0271,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Cuba?",
+   "expected": "havana",
+   "answer": "havana",
+   "share": 1.0,
+   "hits": 2,
+   "hole": [
+    607
+   ],
+   "cand": 9,
+   "min_ins": 1,
+   "page_reads": 29,
+   "seconds": 0.0086,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Denmark?",
+   "expected": "copenhagen",
+   "answer": null,
+   "share": 0.5,
+   "hits": 2,
+   "hole": [
+    607
+   ],
+   "cand": 11,
+   "min_ins": 1,
+   "page_reads": 77,
+   "seconds": 0.0143,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Egypt?",
+   "expected": "cairo",
+   "answer": "cairo",
+   "share": 1.0,
+   "hits": 2,
+   "hole": [
+    607
+   ],
+   "cand": 14,
+   "min_ins": 0,
+   "page_reads": 74,
+   "seconds": 0.0147,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Estonia?",
+   "expected": "tallinn",
+   "answer": "tallinn",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 3,
+   "min_ins": 0,
+   "page_reads": 113,
+   "seconds": 0.0185,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of France?",
+   "expected": "paris",
+   "answer": "paris",
+   "share": 1.0,
+   "hits": 2,
+   "hole": [
+    607
+   ],
+   "cand": 31,
+   "min_ins": 0,
+   "page_reads": 152,
+   "seconds": 0.0297,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Ghana?",
+   "expected": "accra",
+   "answer": "accra",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 4,
+   "min_ins": 1,
+   "page_reads": 112,
+   "seconds": 0.0304,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Greece?",
+   "expected": "athens",
+   "answer": "athens",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 11,
+   "min_ins": 1,
+   "page_reads": 67,
+   "seconds": 0.0199,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Hungary?",
+   "expected": "budapest",
+   "answer": "budapest",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 12,
+   "min_ins": 3,
+   "page_reads": 51,
+   "seconds": 0.0134,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Iran?",
+   "expected": "tehran",
+   "answer": null,
+   "share": 0.5,
+   "hits": 2,
+   "hole": [
+    607
+   ],
+   "cand": 96,
+   "min_ins": 3,
+   "page_reads": 112,
+   "seconds": 0.0214,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Jamaica?",
+   "expected": "kingston",
+   "answer": "kingston",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 2,
+   "min_ins": 3,
+   "page_reads": 104,
+   "seconds": 0.0182,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Japan?",
+   "expected": "tokyo",
+   "answer": "tokyo",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 77,
+   "min_ins": 0,
+   "page_reads": 192,
+   "seconds": 0.0316,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Jordan?",
+   "expected": "amman",
+   "answer": "amman",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 8,
+   "min_ins": 0,
+   "page_reads": 128,
+   "seconds": 0.0249,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Kenya?",
+   "expected": "nairobi",
+   "answer": "nairobi",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 5,
+   "min_ins": 3,
+   "page_reads": 50,
+   "seconds": 0.0092,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Lebanon?",
+   "expected": "beirut",
+   "answer": "beirut",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 9,
+   "min_ins": 0,
+   "page_reads": 33,
+   "seconds": 0.0083,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Lithuania?",
+   "expected": "vilnius",
+   "answer": "vilnius",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 8,
+   "min_ins": 0,
+   "page_reads": 37,
+   "seconds": 0.0084,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Mali?",
+   "expected": "bamako",
+   "answer": "bamako",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 5,
+   "min_ins": 0,
+   "page_reads": 39,
+   "seconds": 0.0086,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Malta?",
+   "expected": "valletta",
+   "answer": "valletta",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 4,
+   "min_ins": 1,
+   "page_reads": 19,
+   "seconds": 0.0069,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Mozambique?",
+   "expected": "maputo",
+   "answer": "maputo",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 1,
+   "min_ins": 0,
+   "page_reads": 34,
+   "seconds": 0.0113,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Nepal?",
+   "expected": "kathmandu",
+   "answer": "kathmandu",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 8,
+   "min_ins": 1,
+   "page_reads": 29,
+   "seconds": 0.0089,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Norway?",
+   "expected": "oslo",
+   "answer": "oslo",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 5,
+   "min_ins": 1,
+   "page_reads": 50,
+   "seconds": 0.0102,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Senegal?",
+   "expected": "dakar",
+   "answer": "dakar",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 1,
+   "min_ins": 1,
+   "page_reads": 17,
+   "seconds": 0.0055,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Slovakia?",
+   "expected": "bratislava",
+   "answer": "bratislava",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 5,
+   "min_ins": 1,
+   "page_reads": 28,
+   "seconds": 0.0073,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Slovenia?",
+   "expected": "ljubljana",
+   "answer": "ljubljana",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 5,
+   "min_ins": 1,
+   "page_reads": 21,
+   "seconds": 0.0066,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Sweden?",
+   "expected": "stockholm",
+   "answer": "stockholm",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 7,
+   "min_ins": 1,
+   "page_reads": 28,
+   "seconds": 0.009,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Uganda?",
+   "expected": "kampala",
+   "answer": "kampala",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 4,
+   "min_ins": 0,
+   "page_reads": 26,
+   "seconds": 0.007,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Venezuela?",
+   "expected": "caracas",
+   "answer": "caracas",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 10,
+   "min_ins": 1,
+   "page_reads": 55,
+   "seconds": 0.0105,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Zambia?",
+   "expected": "lusaka",
+   "answer": "lusaka",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 1,
+   "min_ins": 0,
+   "page_reads": 24,
+   "seconds": 0.0063,
+   "unknown": false
+  },
+  {
+   "question": "What is the capital of Zimbabwe?",
+   "expected": "harare",
+   "answer": "harare",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    607
+   ],
+   "cand": 5,
+   "min_ins": 0,
+   "page_reads": 39,
+   "seconds": 0.0078,
+   "unknown": false
+  }
+ ],
+ "templates": {
+  "what": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 68.2,
+   "max_reads": 190,
+   "mean_seconds": 0.0151,
+   "template": "What is the capital of {C}?",
+   "wrong_examples": []
+  },
+  "which city": {
+   "exact": 32,
+   "abstain": 3,
+   "wrong": 2,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 53.9,
+   "max_reads": 151,
+   "mean_seconds": 0.0211,
+   "template": "Which city is the capital of {C}?",
+   "wrong_examples": [
+    [
+     "Which city is the capital of Australia?",
+     "coast",
+     "canberra"
+    ],
+    [
+     "Which city is the capital of Japan?",
+     "nara",
+     "tokyo"
+    ]
+   ]
+  },
+  "name": {
+   "exact": 26,
+   "abstain": 7,
+   "wrong": 4,
+   "unknown": 1,
+   "n": 37,
+   "mean_reads": 59.5,
+   "max_reads": 156,
+   "mean_seconds": 0.0148,
+   "template": "Name the capital of {C}.",
+   "wrong_examples": [
+    [
+     "Name the capital of Afghanistan.",
+     "islamic",
+     "kabul"
+    ],
+    [
+     "Name the capital of Australia.",
+     "perth",
+     "canberra"
+    ],
+    [
+     "Name the capital of Bahrain.",
+     "awal",
+     "manama"
+    ],
+    [
+     "Name the capital of Iran.",
+     "southern",
+     "tehran"
+    ]
+   ]
+  },
+  "is-apos": {
+   "exact": 26,
+   "abstain": 7,
+   "wrong": 4,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 60.4,
+   "max_reads": 165,
+   "mean_seconds": 0.0119,
+   "template": "{C}'s capital is what?",
+   "wrong_examples": [
+    [
+     "Australia's capital is what?",
+     "today",
+     "canberra"
+    ],
+    [
+     "Bangladesh's capital is what?",
+     "list",
+     "dhaka"
+    ],
+    [
+     "Egypt's capital is what?",
+     "now",
+     "cairo"
+    ],
+    [
+     "Ghana's capital is what?",
+     "now",
+     "accra"
+    ]
+   ]
+  },
+  "what-pos": {
+   "exact": 26,
+   "abstain": 7,
+   "wrong": 4,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 59.6,
+   "max_reads": 165,
+   "mean_seconds": 0.0123,
+   "template": "What is {C}'s capital?",
+   "wrong_examples": [
+    [
+     "What is Australia's capital?",
+     "today",
+     "canberra"
+    ],
+    [
+     "What is Bangladesh's capital?",
+     "list",
+     "dhaka"
+    ],
+    [
+     "What is Egypt's capital?",
+     "now",
+     "cairo"
+    ],
+    [
+     "What is Ghana's capital?",
+     "now",
+     "accra"
+    ]
+   ]
+  },
+  "which-pos": {
+   "exact": 32,
+   "abstain": 1,
+   "wrong": 4,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 40.3,
+   "max_reads": 129,
+   "mean_seconds": 0.0175,
+   "template": "Which city is {C}'s capital?",
+   "wrong_examples": [
+    [
+     "Which city is Algeria's capital?",
+     "african",
+     "algiers"
+    ],
+    [
+     "Which city is Australia's capital?",
+     "coast",
+     "canberra"
+    ],
+    [
+     "Which city is Japan's capital?",
+     "nara",
+     "tokyo"
+    ],
+    [
+     "Which city is Lithuania's capital?",
+     "largest",
+     "vilnius"
+    ]
+   ]
+  },
+  "capital-of": {
+   "exact": 26,
+   "abstain": 11,
+   "wrong": 0,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 54.0,
+   "max_reads": 160,
+   "mean_seconds": 0.0156,
+   "template": "What is the capital city of {C}?",
+   "wrong_examples": []
+  },
+  "bare": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 47.8,
+   "max_reads": 156,
+   "mean_seconds": 0.01,
+   "template": "The capital of {C} is?",
+   "wrong_examples": []
+  }
+ },
+ "shuffles": {
+  "n": 37,
+  "perms": 4,
+  "total": 148,
+  "differing": 0,
+  "examples": []
+ },
+ "relations": {
+  "currency": {
+   "exact": 3,
+   "abstain": 33,
+   "wrong": 1,
+   "unknown": 4,
+   "n": 37,
+   "mean_reads": 24.0,
+   "max_reads": 61,
+   "mean_seconds": 0.0057,
+   "template": "What is the currency of {C}?",
+   "detail": [
+    {
+     "question": "What is the currency of Afghanistan?",
+     "expected": "afghani",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 48,
+     "seconds": 0.0082,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Algeria?",
+     "expected": "dinar",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 20,
+     "seconds": 0.0053,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Australia?",
+     "expected": "dollar",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 60,
+     "seconds": 0.0111,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Bahrain?",
+     "expected": "dinar",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 17,
+     "seconds": 0.0047,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Bangladesh?",
+     "expected": "taka",
+     "answer": "taka",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 2,
+     "min_ins": 0,
+     "page_reads": 16,
+     "seconds": 0.0047,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Bosnia and Herzegovina?",
+     "expected": "mark",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 61,
+     "seconds": 0.0099,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Botswana?",
+     "expected": "pula",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 8,
+     "seconds": 0.0035,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Canada?",
+     "expected": "dollar",
+     "answer": "dollar",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 2,
+     "min_ins": 1,
+     "page_reads": 21,
+     "seconds": 0.0055,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Colombia?",
+     "expected": "peso",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 20,
+     "seconds": 0.0051,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Cuba?",
+     "expected": "peso",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 10,
+     "seconds": 0.0039,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Denmark?",
+     "expected": "krone",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 19,
+     "seconds": 0.0052,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Egypt?",
+     "expected": "pound",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 37,
+     "seconds": 0.0086,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Estonia?",
+     "expected": "euro",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 37,
+     "seconds": 0.0068,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of France?",
+     "expected": "euro",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 57,
+     "seconds": 0.0115,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Ghana?",
+     "expected": "cedi",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 27,
+     "seconds": 0.0056,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Greece?",
+     "expected": "euro",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 17,
+     "seconds": 0.0048,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Hungary?",
+     "expected": "forint",
+     "answer": null,
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 0,
+     "page_reads": 16,
+     "seconds": 0.0046,
+     "unknown": true
+    },
+    {
+     "question": "What is the currency of Iran?",
+     "expected": "rial",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 41,
+     "seconds": 0.0086,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Jamaica?",
+     "expected": "dollar",
+     "answer": "dollar",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 2,
+     "min_ins": 1,
+     "page_reads": 26,
+     "seconds": 0.0055,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Japan?",
+     "expected": "yen",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 34,
+     "seconds": 0.0077,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Jordan?",
+     "expected": "dinar",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 32,
+     "seconds": 0.0061,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Kenya?",
+     "expected": "shilling",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 30,
+     "seconds": 0.0056,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Lebanon?",
+     "expected": "pound",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 6,
+     "seconds": 0.0031,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Lithuania?",
+     "expected": "euro",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 11,
+     "seconds": 0.004,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Mali?",
+     "expected": "franc",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 23,
+     "seconds": 0.0054,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Malta?",
+     "expected": "euro",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 8,
+     "seconds": 0.0035,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Mozambique?",
+     "expected": "metical",
+     "answer": null,
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 0,
+     "page_reads": 17,
+     "seconds": 0.0046,
+     "unknown": true
+    },
+    {
+     "question": "What is the currency of Nepal?",
+     "expected": "rupee",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 13,
+     "seconds": 0.0044,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Norway?",
+     "expected": "krone",
+     "answer": null,
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 3,
+     "page_reads": 32,
+     "seconds": 0.0063,
+     "unknown": true
+    },
+    {
+     "question": "What is the currency of Senegal?",
+     "expected": "franc",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 16,
+     "seconds": 0.0045,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Slovakia?",
+     "expected": "euro",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 13,
+     "seconds": 0.0039,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Slovenia?",
+     "expected": "euro",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 7,
+     "seconds": 0.004,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Sweden?",
+     "expected": "krona",
+     "answer": null,
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 0,
+     "page_reads": 8,
+     "seconds": 0.004,
+     "unknown": true
+    },
+    {
+     "question": "What is the currency of Uganda?",
+     "expected": "shilling",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 11,
+     "seconds": 0.0038,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Venezuela?",
+     "expected": "bolivar",
+     "answer": "venezuelan",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 0,
+     "page_reads": 23,
+     "seconds": 0.0053,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Zambia?",
+     "expected": "kwacha",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 20,
+     "seconds": 0.0046,
+     "unknown": false
+    },
+    {
+     "question": "What is the currency of Zimbabwe?",
+     "expected": "dollar",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 26,
+     "seconds": 0.0053,
+     "unknown": false
+    }
+   ]
+  },
+  "language": {
+   "exact": 3,
+   "abstain": 32,
+   "wrong": 1,
+   "unknown": 0,
+   "n": 36,
+   "mean_reads": 19.5,
+   "max_reads": 53,
+   "mean_seconds": 0.007,
+   "template": "What is the official language of {C}?",
+   "detail": [
+    {
+     "question": "What is the official language of Algeria?",
+     "expected": "arabic",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 42,
+     "seconds": 0.0078,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Australia?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 27,
+     "seconds": 0.0135,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Bahrain?",
+     "expected": "arabic",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 15,
+     "seconds": 0.0073,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Bangladesh?",
+     "expected": "bengali",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 16,
+     "seconds": 0.0065,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Bosnia and Herzegovina?",
+     "expected": "bosnian",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 53,
+     "seconds": 0.0105,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Botswana?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 8,
+     "seconds": 0.0049,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Canada?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 21,
+     "seconds": 0.0079,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Colombia?",
+     "expected": "spanish",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 21,
+     "seconds": 0.0065,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Cuba?",
+     "expected": "spanish",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 6,
+     "seconds": 0.0049,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Denmark?",
+     "expected": "danish",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 19,
+     "seconds": 0.0064,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Egypt?",
+     "expected": "arabic",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 13,
+     "seconds": 0.0059,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Estonia?",
+     "expected": "estonian",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 26,
+     "seconds": 0.0067,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of France?",
+     "expected": "french",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 36,
+     "seconds": 0.0129,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Ghana?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 18,
+     "seconds": 0.0057,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Greece?",
+     "expected": "greek",
+     "answer": "indo-european",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 0,
+     "page_reads": 16,
+     "seconds": 0.0068,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Hungary?",
+     "expected": "hungarian",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 19,
+     "seconds": 0.0064,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Iran?",
+     "expected": "persian",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 19,
+     "seconds": 0.0071,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Jamaica?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 20,
+     "seconds": 0.0062,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Japan?",
+     "expected": "japanese",
+     "answer": "japanese",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 2,
+     "min_ins": 0,
+     "page_reads": 16,
+     "seconds": 0.0073,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Jordan?",
+     "expected": "arabic",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 22,
+     "seconds": 0.0066,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Kenya?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 31,
+     "seconds": 0.0071,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Lebanon?",
+     "expected": "arabic",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 6,
+     "seconds": 0.0047,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Lithuania?",
+     "expected": "lithuanian",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 10,
+     "seconds": 0.0052,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Mali?",
+     "expected": "french",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 8,
+     "seconds": 0.0048,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Malta?",
+     "expected": "maltese",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 12,
+     "seconds": 0.0055,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Mozambique?",
+     "expected": "portuguese",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 17,
+     "seconds": 0.0059,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Nepal?",
+     "expected": "nepali",
+     "answer": "nepali",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 2,
+     "min_ins": 0,
+     "page_reads": 15,
+     "seconds": 0.0063,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Norway?",
+     "expected": "norwegian",
+     "answer": "norwegian",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 3,
+     "min_ins": 0,
+     "page_reads": 44,
+     "seconds": 0.0117,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Senegal?",
+     "expected": "french",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 14,
+     "seconds": 0.0087,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Slovakia?",
+     "expected": "slovak",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 19,
+     "seconds": 0.0075,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Slovenia?",
+     "expected": "slovenian",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 10,
+     "seconds": 0.0057,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Sweden?",
+     "expected": "swedish",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 10,
+     "seconds": 0.0066,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Uganda?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 10,
+     "seconds": 0.0052,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Venezuela?",
+     "expected": "spanish",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 25,
+     "seconds": 0.0068,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Zambia?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 21,
+     "seconds": 0.006,
+     "unknown": false
+    },
+    {
+     "question": "What is the official language of Zimbabwe?",
+     "expected": "english",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 18,
+     "seconds": 0.0056,
+     "unknown": false
+    }
+   ]
+  },
+  "largest_city": {
+   "exact": 9,
+   "abstain": 24,
+   "wrong": 4,
+   "unknown": 0,
+   "n": 37,
+   "mean_reads": 30.3,
+   "max_reads": 109,
+   "mean_seconds": 0.0125,
+   "template": "What is the largest city of {C}?",
+   "detail": [
+    {
+     "question": "What is the largest city of Afghanistan?",
+     "expected": "kabul",
+     "answer": "kabul",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 3,
+     "min_ins": 2,
+     "page_reads": 64,
+     "seconds": 0.0131,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Algeria?",
+     "expected": "algiers",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 4,
+     "seconds": 0.0089,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Australia?",
+     "expected": "sydney",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 31,
+     "seconds": 0.0141,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Bahrain?",
+     "expected": "manama",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 16,
+     "seconds": 0.0109,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Bangladesh?",
+     "expected": "dhaka",
+     "answer": "dhaka",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 3,
+     "min_ins": 2,
+     "page_reads": 20,
+     "seconds": 0.0114,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Bosnia and Herzegovina?",
+     "expected": "sarajevo",
+     "answer": "tuzla",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 3,
+     "min_ins": 1,
+     "page_reads": 109,
+     "seconds": 0.021,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Botswana?",
+     "expected": "gaborone",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 80,
+     "seconds": 0.0217,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Canada?",
+     "expected": "toronto",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 39,
+     "seconds": 0.0151,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Colombia?",
+     "expected": "bogota",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 21,
+     "seconds": 0.0109,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Cuba?",
+     "expected": "havana",
+     "answer": "habana",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 4,
+     "min_ins": 2,
+     "page_reads": 21,
+     "seconds": 0.0114,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Denmark?",
+     "expected": "copenhagen",
+     "answer": "inhabitants",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 5,
+     "min_ins": 2,
+     "page_reads": 31,
+     "seconds": 0.0122,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Egypt?",
+     "expected": "cairo",
+     "answer": "cairo",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 2,
+     "min_ins": 2,
+     "page_reads": 26,
+     "seconds": 0.013,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Estonia?",
+     "expected": "tallinn",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 30,
+     "seconds": 0.0114,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of France?",
+     "expected": "paris",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 67,
+     "seconds": 0.0239,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Ghana?",
+     "expected": "accra",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 90,
+     "seconds": 0.0208,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Greece?",
+     "expected": "athens",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 9,
+     "seconds": 0.0096,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Hungary?",
+     "expected": "budapest",
+     "answer": null,
+     "share": 0.5,
+     "hits": 2,
+     "hole": [
+      607
+     ],
+     "cand": 3,
+     "min_ins": 1,
+     "page_reads": 24,
+     "seconds": 0.0123,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Iran?",
+     "expected": "tehran",
+     "answer": null,
+     "share": 0.5,
+     "hits": 2,
+     "hole": [
+      607
+     ],
+     "cand": 8,
+     "min_ins": 1,
+     "page_reads": 35,
+     "seconds": 0.0138,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Jamaica?",
+     "expected": "kingston",
+     "answer": "kingston",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 2,
+     "page_reads": 25,
+     "seconds": 0.0107,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Japan?",
+     "expected": "tokyo",
+     "answer": "tokyo",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 3,
+     "min_ins": 2,
+     "page_reads": 17,
+     "seconds": 0.0122,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Jordan?",
+     "expected": "amman",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 22,
+     "seconds": 0.0105,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Kenya?",
+     "expected": "nairobi",
+     "answer": "nairobi",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 4,
+     "min_ins": 2,
+     "page_reads": 48,
+     "seconds": 0.0139,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Lebanon?",
+     "expected": "beirut",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 7,
+     "seconds": 0.0093,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Lithuania?",
+     "expected": "vilnius",
+     "answer": "vilnius",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 3,
+     "min_ins": 3,
+     "page_reads": 15,
+     "seconds": 0.0103,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Mali?",
+     "expected": "bamako",
+     "answer": "bamako",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 4,
+     "min_ins": 2,
+     "page_reads": 18,
+     "seconds": 0.0104,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Malta?",
+     "expected": "valletta",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 13,
+     "seconds": 0.0096,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Mozambique?",
+     "expected": "maputo",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 28,
+     "seconds": 0.0109,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Nepal?",
+     "expected": "kathmandu",
+     "answer": "pokhara",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 6,
+     "min_ins": 1,
+     "page_reads": 28,
+     "seconds": 0.0121,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Norway?",
+     "expected": "oslo",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 40,
+     "seconds": 0.0135,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Senegal?",
+     "expected": "dakar",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 12,
+     "seconds": 0.0094,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Slovakia?",
+     "expected": "bratislava",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 23,
+     "seconds": 0.0109,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Slovenia?",
+     "expected": "ljubljana",
+     "answer": "ljubljana",
+     "share": 1.0,
+     "hits": 1,
+     "hole": [
+      607
+     ],
+     "cand": 1,
+     "min_ins": 2,
+     "page_reads": 7,
+     "seconds": 0.009,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Sweden?",
+     "expected": "stockholm",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 13,
+     "seconds": 0.0118,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Uganda?",
+     "expected": "kampala",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 15,
+     "seconds": 0.0098,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Venezuela?",
+     "expected": "caracas",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 32,
+     "seconds": 0.0118,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Zambia?",
+     "expected": "lusaka",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 20,
+     "seconds": 0.0101,
+     "unknown": false
+    },
+    {
+     "question": "What is the largest city of Zimbabwe?",
+     "expected": "harare",
+     "answer": null,
+     "share": 0.0,
+     "hits": 0,
+     "hole": null,
+     "cand": 0,
+     "min_ins": null,
+     "page_reads": 22,
+     "seconds": 0.0103,
+     "unknown": false
+    }
+   ]
+  }
+ },
+ "controls": [
+  {
+   "question": "What is the capital of Atlantis?",
+   "answer": null,
+   "share": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 66
+  },
+  {
+   "question": "What is the capital of Zorgland?",
+   "answer": null,
+   "share": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 27
+  },
+  {
+   "question": "What is the colour of France?",
+   "answer": null,
+   "share": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 86
+  },
+  {
+   "question": "What is the capital of the Moon?",
+   "answer": null,
+   "share": 0.0,
+   "hits": 0,
+   "hole": null,
+   "page_reads": 84
+  },
+  {
+   "question": "Who is the king of Norway?",
+   "answer": "viii",
+   "share": 1.0,
+   "hits": 1,
+   "hole": [
+    47
+   ],
+   "page_reads": 235
+  }
+ ]
+}

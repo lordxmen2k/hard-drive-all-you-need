@@ -1,0 +1,15 @@
+capitals37 {'exact': 35, 'abstain': 2, 'wrong': 0, 'unknown': 0, 'mean_reads': 72.5}
+what        exact 35 abstain  2 wrong  0
+which city  exact 32 abstain  3 wrong  2
+name        exact 26 abstain  7 wrong  4
+is-apos     exact 26 abstain  7 wrong  4
+what-pos    exact 26 abstain  7 wrong  4
+which-pos   exact 32 abstain  1 wrong  4
+capital-of  exact 26 abstain 11 wrong  0
+bare        exact 35 abstain  2 wrong  0
+shuffles: 0 of 148 differ
+currency     exact  3 abstain 33 wrong  1 unknown  4 of 37
+language     exact  3 abstain 32 wrong  1 unknown  0 of 36
+largest_city exact  9 abstain 24 wrong  4 unknown  0 of 37
+controls [('What is the capital of Atl', None), ('What is the capital of Zor', None), ('What is the colour of Fran', None), ('What is the capital of the', None), ('Who is the king of Norway?', 'viii')]
+wrote eval/qa_bag.json
