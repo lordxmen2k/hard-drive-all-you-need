@@ -20,25 +20,46 @@ qa = json.load(open("eval/qa_results.json"))
 bt = json.load(open("eval/btree_depth.json"))
 
 # ---- fig 1: the model file -------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(7.0, 2.3))
-ax.set_xlim(0, 100); ax.set_ylim(0, 30); ax.axis("off")
+fig, ax = plt.subplots(figsize=(6.8, 2.9))
+ax.set_xlim(0, 100); ax.set_ylim(0, 44); ax.axis("off")
+fig.canvas.draw()
+renderer = fig.canvas.get_renderer()
 
-def box(x, y, w, h, title, body, fc="#f4f1ea"):
+def fit_text(x, y, s, size, weight="normal", color=INK, maxw=None):
+    t = ax.text(x, y, s, fontsize=size, weight=weight, color=color, ha="left", va="top")
+    if maxw is not None:
+        while size > 4.4:
+            bb = t.get_window_extent(renderer).transformed(ax.transData.inverted())
+            if bb.width <= maxw:
+                break
+            size -= 0.2
+            t.set_fontsize(size)
+    return t
+
+def box(x, y, w, h, title, body):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.3,rounding_size=0.8",
-                                fc=fc, ec=INK, lw=0.7))
-    ax.text(x + 0.6, y + h - 1.2, title, fontsize=8, weight="bold", color=INK)
-    ax.text(x + 0.6, y + 0.7, body, fontsize=6.6, color=GREY, va="bottom")
+                                fc="#f4f1ea", ec=INK, lw=0.7))
+    pad = 1.7
+    fit_text(x + pad, y + h - 1.4, title, 8.4, weight="bold", maxw=w - 2 * pad)
+    for i, line in enumerate(body.split("\n")):
+        fit_text(x + pad, y + h - 5.3 - i * 2.85, line, 6.8, color=GREY, maxw=w - 2 * pad)
 
-box(1, 18, 27, 11, "dictionary: trie on pages",
-    "word -> terminal node -> (id, mark)\nlookup = one node per character")
-box(31, 18, 34, 11, "B-tree (one node per page)",
-    "key = bond of k words  ->  cell chain id,count\nkey = word id  ->  sentence ids\nkey = sentence id  ->  token span")
-box(68, 18, 30, 11, "page cache (bounded)", "one page = 4 KiB\nresident memory stays at the cache")
-box(1, 2, 27, 11, "bond table cells", "quorum of the words that follow\ncapped at m, evicted by weight")
-box(31, 2, 34, 11, "posting cells + sentence store", "sentences containing a word; the sentence\ntokens are read back by sentence id")
-box(68, 2, 30, 11, "the model file", "header page, trie, B-trees, cells\n%.0f MB (WT2) / 185 MB (wiki)" % wt2["file_mb"])
-for (x0, y0, x1, y1) in [(28.5, 23.5, 30.5, 23.5), (65.5, 23.5, 67.5, 23.5), (44, 17.5, 44, 14.5), (16, 17.5, 16, 14.5), (82, 17.5, 82, 14.5)]:
-    ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=7, color=GREY, lw=0.7))
+box(1, 24, 30, 17, "dictionary: trie on pages",
+    "word -> terminal node -> (id, mark)\nlookup = one node per character\none region of 4 KiB pages")
+box(35, 24, 30, 17, "B-tree (one node per page)",
+    "key = bond of k words -> cells\nkey = word id -> sentence ids\nkey = sentence id -> token span\n68 entries per leaf, 341 children")
+box(69, 24, 30, 17, "page cache (bounded)",
+    "one page = 4 KiB\n256 pages = 1 MiB resident\nthe only memory the model keeps")
+box(1, 2, 30, 17, "bond table cells",
+    "the words that follow a context\ncapped at m, evicted by weight\nejection counts kept in the entry")
+box(35, 2, 30, 17, "posting cells + sentence store",
+    "sentences containing a word;\nthe sentence's tokens are kept once\nand read back by sentence id")
+box(69, 2, 30, 17, "the model file",
+    "header page, trie, B-trees, cells\n%.0f MB (WT2) / 185 MB (wiki)" % wt2["file_mb"])
+for (x0, y0, x1, y1) in [(31.4, 32.5, 34.6, 32.5), (65.4, 32.5, 68.6, 32.5),
+                          (16, 23.4, 16, 19.6), (50, 23.4, 50, 19.6), (84, 23.4, 84, 19.6)]:
+    ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=7,
+                                 color=GREY, lw=0.7))
 fig.savefig(os.path.join(OUT, "fig1_model.pdf")); plt.close(fig)
 
 # ---- fig 2: the ladder ---------------------------------------------------------------
