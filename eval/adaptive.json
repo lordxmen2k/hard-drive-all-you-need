@@ -1,0 +1,20 @@
+{
+ "dev_base": 199.22,
+ "valid_base": 193.44,
+ "configs": {},
+ "best": {
+  "tag": "o8_D0.75",
+  "lam": 0.3,
+  "Kmax": 8,
+  "Kctx": 8,
+  "D": 0.75,
+  "dev": 155.09,
+  "valid": 149.52
+ },
+ "with_window": {
+  "L": 250,
+  "mu": 0.1,
+  "dev": 140.09,
+  "valid": 134.51
+ }
+}

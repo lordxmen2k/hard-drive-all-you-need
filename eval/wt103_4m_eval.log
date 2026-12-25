@@ -1,0 +1,19 @@
+{
+ "model": "data/wt103_4m.lex",
+ "text": "data/wt2_valid.txt",
+ "tokens": 53470,
+ "ppl": 167.04,
+ "nll": 5.11825,
+ "unk_rate": 0.07531,
+ "ppl_known": 204.13,
+ "ppl_unk": 14.24,
+ "reads_per_word": 0.0,
+ "seconds": 149.5,
+ "file_mb": 215.1,
+ "train_tokens": 4003981,
+ "V": 20000,
+ "K": 5,
+ "alpha": null,
+ "corpus": "data/wt103_4m.txt"
+}
+total 150s

@@ -13,3 +13,4 @@ paper/*.blg
 paper/*.toc
 paper/main.pdf
 paper/_*.stdout
+eval/_reader_arrays*.npz

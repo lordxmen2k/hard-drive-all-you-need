@@ -1,0 +1,4 @@
+dev: 205185 tokens, p_file 199.22
+valid: 213880 tokens, p_file 193.44
+best on dev: orders 8 discount 0.75 lam 0.40 mu 0.15 L 1000 -> dev 137.50 valid 131.80
+total 113s

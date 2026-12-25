@@ -1,0 +1,42 @@
+tokenised 0.5s
+vocabulary 8000 of 32655 types
+encoded 1846719 tokens in 1 sentences 2.3s
+held out the last 205191 of 2051910 tokens for the loss
+dictionary written 2.4s
+sentences written 2.4s
+bonds k=1: 354847 keys 10.0s
+bonds k=2: 1009538 keys 16.3s
+bonds k=3: 1478867 keys 22.4s
+bonds k=4: 1695940 keys 28.6s
+bonds k=5: 1779444 keys 30.7s
+bonds written 4547190 keys (4106894 single inline, 440296 wide), 2211742 cells stored in the cell region 33.9s
+loss 0 nll 4.70146 ppl 110.11 alpha [0. 0. 0. 0. 1.]
+loss 1 nll 4.69004 ppl 108.86 step 0.5 alpha [0.075 0.    0.    0.    0.925]
+loss 2 nll 4.68741 ppl 108.57 step 0.75 alpha [0.1101 0.     0.     0.     0.8899]
+loss 3 nll 4.68597 ppl 108.42 step 1.1 alpha [0.1418 0.0018 0.     0.     0.8564]
+loss 4 nll 4.68536 ppl 108.35 step 1.7 alpha [0.1633 0.0101 0.     0.     0.8266]
+loss 5 nll 4.68509 ppl 108.32 step 2.5 alpha [0.17   0.0266 0.     0.     0.8034]
+loss 6 nll 4.68488 ppl 108.30 step 3.8 alpha [0.1643 0.0501 0.     0.     0.7855]
+loss 7 nll 4.68474 ppl 108.28 step 5.7 alpha [0.1578 0.0753 0.     0.     0.7669]
+loss 8 nll 4.68468 ppl 108.28 step 8.5 alpha [0.1525 0.0972 0.     0.     0.7504]
+loss 9 nll 4.68467 ppl 108.27 step 13 alpha [0.1482 0.1106 0.     0.     0.7412]
+loss 10 nll 4.68467 ppl 108.27 step 4.8 alpha [0.1493 0.1108 0.     0.     0.7398]
+loss 11 nll 4.68467 ppl 108.27 step 3.6 alpha [0.1485 0.1113 0.     0.     0.7402]
+loss 12 nll 4.68467 ppl 108.27 step 5.4 alpha [0.1488 0.1115 0.     0.     0.7396]
+loss 13 nll 4.68467 ppl 108.27 step 4.1 alpha [0.1484 0.1118 0.     0.     0.7398]
+loss 14 nll 4.68467 ppl 108.27 step 6.1 alpha [0.1487 0.1119 0.     0.     0.7394]
+loss 15 nll 4.68467 ppl 108.27 step 4.6 alpha [0.1484 0.1121 0.     0.     0.7396]
+loss 16 nll 4.68467 ppl 108.27 step 3.4 alpha [0.1485 0.112  0.     0.     0.7394]
+loss 17 nll 4.68467 ppl 108.27 step 5.1 alpha [0.1484 0.1121 0.     0.     0.7394]
+loss 18 nll 4.68467 ppl 108.27 step 3.8 alpha [0.1485 0.1121 0.     0.     0.7394]
+loss 19 nll 4.68467 ppl 108.27 step 5.8 alpha [0.1484 0.1122 0.     0.     0.7394]
+loss 20 nll 4.68467 ppl 108.27 step 4.3 alpha [0.1485 0.1122 0.     0.     0.7394]
+loss 21 nll 4.68467 ppl 108.27 step 3.2 alpha [0.1485 0.1122 0.     0.     0.7394]
+loss 22 nll 4.68467 ppl 108.27 step 4.9 alpha [0.1485 0.1122 0.     0.     0.7394]
+loss 23 nll 4.68467 ppl 108.27 step 3.7 alpha [0.1485 0.1122 0.     0.     0.7394]
+loss 24 nll 4.68467 ppl 108.27 step 5.5 alpha [0.1485 0.1122 0.     0.     0.7394]
+loss 25 nll 4.68467 ppl 108.27 step 4.1 alpha [0.1485 0.1122 0.     0.     0.7394]
+loss 26 nll 4.68467 ppl 108.27 step 9e-11 alpha [0.1485 0.1122 0.     0.     0.7394]
+the loss fit 205191 held-out tokens: ppl 110.11 -> 108.27 in 9.2s, alpha [0.1485 0.1122 0.     0.     0.7394]
+wrote data/wt2_fit_v8000.lex: 98.0 MB in 43.6s
+model: data/wt2_fit_v8000.lex keys 5 sentences 1 tokens 1846719 loss {'split': 'held_out_tail', 'dev_tokens': 205191, 'iters': 26, 'nll0': 4.70146, 'nll': 4.68467, 'ppl0': 110.11, 'ppl': 108.27, 'seconds': 9.2}

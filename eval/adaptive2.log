@@ -1,0 +1,56 @@
+dev base 199.22 valid base 193.44 (19s)
+  o5_D0.50 lam 0.10 dev 162.03  (stream alone 438.4)
+  o5_D0.50 lam 0.20 dev 157.61  (stream alone 438.4)
+  o5_D0.50 lam 0.25 dev 157.12  (stream alone 438.4)
+  o5_D0.50 lam 0.30 dev 157.40  (stream alone 438.4)
+  o5_D0.50 lam 0.35 dev 158.34  (stream alone 438.4)
+  o5_D0.50 lam 0.40 dev 159.91  (stream alone 438.4)
+  o5_D0.75 lam 0.10 dev 162.73  (stream alone 328.1)
+  o5_D0.75 lam 0.20 dev 156.98  (stream alone 328.1)
+  o5_D0.75 lam 0.25 dev 155.74  (stream alone 328.1)
+  o5_D0.75 lam 0.30 dev 155.23  (stream alone 328.1)
+  o5_D0.75 lam 0.35 dev 155.33  (stream alone 328.1)
+  o5_D0.75 lam 0.40 dev 155.98  (stream alone 328.1)
+  o5_D1.00 lam 0.10 dev 176.50  (stream alone 376.4)
+  o5_D1.00 lam 0.20 dev 172.24  (stream alone 376.4)
+  o5_D1.00 lam 0.25 dev 171.49  (stream alone 376.4)
+  o5_D1.00 lam 0.30 dev 171.39  (stream alone 376.4)
+  o5_D1.00 lam 0.35 dev 171.88  (stream alone 376.4)
+  o5_D1.00 lam 0.40 dev 172.93  (stream alone 376.4)
+  o8_D0.50 lam 0.10 dev 161.98  (stream alone 442.7)
+  o8_D0.50 lam 0.20 dev 157.57  (stream alone 442.7)
+  o8_D0.50 lam 0.25 dev 157.09  (stream alone 442.7)
+  o8_D0.50 lam 0.30 dev 157.37  (stream alone 442.7)
+  o8_D0.50 lam 0.35 dev 158.33  (stream alone 442.7)
+  o8_D0.50 lam 0.40 dev 159.91  (stream alone 442.7)
+  o8_D0.75 lam 0.10 dev 162.58  (stream alone 329.3)
+  o8_D0.75 lam 0.20 dev 156.82  (stream alone 329.3)
+  o8_D0.75 lam 0.25 dev 155.59  (stream alone 329.3)
+  o8_D0.75 lam 0.30 dev 155.09  (stream alone 329.3)
+  o8_D0.75 lam 0.35 dev 155.19  (stream alone 329.3)
+  o8_D0.75 lam 0.40 dev 155.85  (stream alone 329.3)
+  o8_D1.00 lam 0.10 dev 176.49  (stream alone 377.1)
+  o8_D1.00 lam 0.20 dev 172.23  (stream alone 377.1)
+  o8_D1.00 lam 0.25 dev 171.47  (stream alone 377.1)
+  o8_D1.00 lam 0.30 dev 171.37  (stream alone 377.1)
+  o8_D1.00 lam 0.35 dev 171.87  (stream alone 377.1)
+  o8_D1.00 lam 0.40 dev 172.91  (stream alone 377.1)
+best on dev: o8_D0.75 lam 0.30 dev 155.09
+valid with the adaptive decoder: 149.52 (from 193.44)
+  + window L=  250 mu 0.02 dev 145.06
+  + window L=  250 mu 0.05 dev 141.50
+  + window L=  250 mu 0.10 dev 140.09
+  + window L=  250 mu 0.15 dev 140.84
+  + window L=  250 mu 0.20 dev 142.82
+  + window L= 1000 mu 0.02 dev 146.80
+  + window L= 1000 mu 0.05 dev 142.89
+  + window L= 1000 mu 0.10 dev 140.67
+  + window L= 1000 mu 0.15 dev 140.62
+  + window L= 1000 mu 0.20 dev 141.81
+  + window L= 4000 mu 0.02 dev 149.94
+  + window L= 4000 mu 0.05 dev 146.99
+  + window L= 4000 mu 0.10 dev 145.26
+  + window L= 4000 mu 0.15 dev 145.34
+  + window L= 4000 mu 0.20 dev 146.51
+best with the window too: L=250 mu=0.10 dev 140.09 valid 134.51
+total 96s

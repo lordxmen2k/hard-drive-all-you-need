@@ -181,3 +181,64 @@ def test_model_without_bonds_is_a_backing_distribution(tmp_path):
     r = m.ladder([m.word_id("oslo")])
     assert abs(float(r["p"].sum()) - 1.0) < 1e-6
     assert r["rungs"] == 0
+
+
+def test_reader_is_the_file_until_it_has_read():
+    from lexicon.reader import Reader
+    rd = Reader(orders=4, discount=0.75, lam=0.40, window=8, mu=0.15)
+    # nothing read: the stream ladder is the file its ladder backs off to
+    assert rd.stack(3) == (0.0, 1.0)
+    assert abs(rd.mixture(3, 0.25) - 0.25) < 1e-12
+    # a lam of zero ignores the stream completely
+    rd.update(3)
+    rd.update(4)
+    zero = Reader(orders=4, lam=0.0, window=8, mu=0.0)
+    zero.update(3)
+    zero.update(4)
+    assert abs(zero.mixture(3, 0.25) - 0.25) < 1e-12
+
+
+def test_reader_learns_what_follows_a_context():
+    from lexicon.reader import Reader
+    rd = Reader(orders=4, discount=0.75, lam=1.0, window=0, mu=0.0)
+    for w in (7, 9, 7, 9):
+        rd.update(w)
+    a, g = rd.stack(7)                   # 7 followed 9 twice
+    p_after = a + g * 1e-9
+    a2, g2 = rd.stack(11)                # 11 has never followed anything
+    p_unseen = a2 + g2 * 1e-9
+    assert p_after > 10 * p_unseen
+
+
+def test_reader_is_causal(model):
+    from lexicon.reader import Reader
+    m = Lexicon.load(model)
+    ctx = [m.word_id(w) for w in "the capital of norway".split()]
+
+    def probs(stream):
+        rd = Reader(orders=3, discount=0.75, lam=0.4, window=4, mu=0.15)
+        out = []
+        for w in stream:
+            p_file = float(m.ladder(ctx)["p"][w])
+            out.append(rd.mixture(w, p_file))
+            rd.update(w)
+        return out
+
+    a = probs([5, 6, 7, 8, 9])
+    b = probs([5, 6, 7, 2, 3])
+    assert a[:3] == b[:3]                 # nothing after a word changes its prediction
+
+
+def test_reader_mixture_is_a_distribution(model):
+    from lexicon.reader import Reader
+    m = Lexicon.load(model)
+    rd = Reader(orders=3, discount=0.75, lam=0.4, window=4, mu=0.15)
+    for w in [5, 6, 7, 5, 6, 7, 8]:
+        rd.update(w)
+    p_file = m.ladder([5, 6])["p"]
+    tot = 0.0
+    for w in range(len(p_file)):
+        p_file = m.ladder([5, 6])["p"]
+        tot += rd.mixture(w, float(p_file[w]))
+    assert abs(tot - 1.0) < 1e-9
+

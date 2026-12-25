@@ -1,0 +1,142 @@
+[
+ {
+  "soft": false,
+  "templates": {
+   "exact": 238,
+   "abstain": 40,
+   "wrong": 18
+  },
+  "rows": {
+   "what": [
+    35,
+    2,
+    0
+   ],
+   "which city": [
+    32,
+    3,
+    2
+   ],
+   "name": [
+    26,
+    7,
+    4
+   ],
+   "is-apos": [
+    26,
+    7,
+    4
+   ],
+   "what-pos": [
+    26,
+    7,
+    4
+   ],
+   "which-pos": [
+    32,
+    1,
+    4
+   ],
+   "capital-of": [
+    26,
+    11,
+    0
+   ],
+   "bare": [
+    35,
+    2,
+    0
+   ]
+  },
+  "relations": {
+   "currency": [
+    3,
+    33,
+    1,
+    4
+   ],
+   "language": [
+    3,
+    32,
+    1,
+    0
+   ],
+   "largest_city": [
+    9,
+    24,
+    4,
+    0
+   ]
+  }
+ },
+ {
+  "soft": true,
+  "templates": {
+   "exact": 136,
+   "abstain": 116,
+   "wrong": 44
+  },
+  "rows": {
+   "what": [
+    13,
+    14,
+    10
+   ],
+   "which city": [
+    21,
+    15,
+    1
+   ],
+   "name": [
+    21,
+    15,
+    1
+   ],
+   "is-apos": [
+    13,
+    14,
+    10
+   ],
+   "what-pos": [
+    13,
+    14,
+    10
+   ],
+   "which-pos": [
+    21,
+    15,
+    1
+   ],
+   "capital-of": [
+    13,
+    14,
+    10
+   ],
+   "bare": [
+    21,
+    15,
+    1
+   ]
+  },
+  "relations": {
+   "currency": [
+    4,
+    22,
+    11,
+    3
+   ],
+   "language": [
+    2,
+    29,
+    5,
+    0
+   ],
+   "largest_city": [
+    0,
+    23,
+    14,
+    0
+   ]
+  }
+ }
+]

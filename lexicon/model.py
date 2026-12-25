@@ -60,8 +60,8 @@ def _cap_table(uk, uw, un, cap):
     """Keep the top cap words of every key by count.  Returns cells and per-key statistics."""
     order = np.lexsort((-un, uk))
     k2 = uk[order]
-    w2 = uw[order]
-    c2 = un[order]
+    w2 = uw[order].astype(np.uint32, copy=False)
+    c2 = un[order].astype(np.int32)
     same = np.r_[True, k2[1:] != k2[:-1]]
     starts = np.flatnonzero(same)
     lens = np.diff(np.append(starts, len(k2)))
@@ -69,17 +69,17 @@ def _cap_table(uk, uw, un, cap):
     keep = rank < cap
     ev = ~keep
     a = np.r_[0, np.cumsum(lens)[:-1]]
-    tot = np.add.reduceat(c2, a)
-    n1 = np.add.reduceat((c2 == 1).astype(np.int64), a)
-    n2 = np.add.reduceat((c2 == 2).astype(np.int64), a)
-    n3 = np.add.reduceat((c2 == 3).astype(np.int64), a)
-    n4 = np.add.reduceat((c2 == 4).astype(np.int64), a)
-    n3plus = np.add.reduceat((c2 >= 3).astype(np.int64), a)
+    tot = np.add.reduceat(c2, a).astype(np.int32)
+    n1 = np.add.reduceat((c2 == 1).astype(np.int32), a)
+    n2 = np.add.reduceat((c2 == 2).astype(np.int32), a)
+    n3 = np.add.reduceat((c2 == 3).astype(np.int32), a)
+    n4 = np.add.reduceat((c2 == 4).astype(np.int32), a)
+    n3plus = np.add.reduceat((c2 >= 3).astype(np.int32), a)
     gstats = dict(n1=int(n1.sum()), n2=int(n2.sum()), n3=int(n3.sum()), n4=int(n4.sum()))
-    ev1 = np.add.reduceat(((c2 == 1) & ev).astype(np.int64), a)
-    ev2 = np.add.reduceat(((c2 == 2) & ev).astype(np.int64), a)
-    ev3 = np.add.reduceat(((c2 >= 3) & ev).astype(np.int64), a)
-    ev4 = np.add.reduceat(np.where(ev & (c2 >= 3), c2, 0), a)
+    ev1 = np.add.reduceat(((c2 == 1) & ev).astype(np.int32), a)
+    ev2 = np.add.reduceat(((c2 == 2) & ev).astype(np.int32), a)
+    ev3 = np.add.reduceat(((c2 >= 3) & ev).astype(np.int32), a)
+    ev4 = np.add.reduceat(np.where(ev & (c2 >= 3), c2, 0), a).astype(np.int32)
     # cells grouped by key, ordered by word id inside the key (so the cells can be searched)
     keep_idx = np.flatnonzero(keep)
     ord2 = np.lexsort((w2[keep_idx], k2[keep_idx]))
@@ -88,8 +88,8 @@ def _cap_table(uk, uw, un, cap):
     kchange = np.r_[True, kk[1:] != kk[:-1]]
     ks = np.flatnonzero(kchange)
     ks = np.r_[ks, len(kk)]
-    ncells = np.diff(ks)
-    cell_off = np.r_[0, np.cumsum(ncells)[:-1]]
+    ncells = np.diff(ks).astype(np.int32)
+    cell_off = np.r_[0, np.cumsum(ncells, dtype=np.int64)[:-1]].astype(np.int32)
     cells_w = w2[keep_idx].astype(np.uint32)
     cells_c = c2[keep_idx].astype(np.uint32)
     return dict(keys=k2[starts], tot=tot, n1=n1, n2=n2, n3=n3, n4=n4, n3plus=n3plus,
@@ -343,14 +343,18 @@ class Lexicon:
             p -= 1
         return None
 
-    def ask(self, question, tau=0.5, gapmax=None, df_max=60000):
+    def ask(self, question, tau=0.5, gapmax=None, df_max=60000, soft=None, ph=None,
+            soft_prep=None):
         """Read out the answer word for a question, in any word order.
 
         The read-out itself lives in lexicon/query.py.
         """
         from . import query
         return query.ask(self, question, tau=tau,
-                         gapmax=query.GAPMAX if gapmax is None else gapmax, df_max=df_max)
+                         gapmax=query.GAPMAX if gapmax is None else gapmax, df_max=df_max,
+                         soft=query.SOFT if soft is None else soft,
+                         ph=query.PH if ph is None else ph,
+                         soft_prep=query.SOFT_PREP if soft_prep is None else soft_prep)
 
     def ask_ordered(self, question, tau=0.5, gapmax=5, df_max=60000):
         """The first read-out: the question is a frame whose words must appear in order.
@@ -693,6 +697,10 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
     # encode
     codes, starts, lens = _encode(sents, stoi, V)
     ids = np.array(codes, dtype=np.int32)
+    n_sents = len(sents)
+    del codes, sents, text               # the token strings are the bulk of the peak: free them now
+    if mode == "stream":
+        del toks
     starts = np.array(starts, dtype=np.int64)
     lens = np.array(lens, dtype=np.int32)
     dev_ids = (np.array(_encode([dev_words], stoi, V)[0], dtype=np.int32)
@@ -700,7 +708,7 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
     N = len(ids)
     if N == 0 or V == 0:
         raise ValueError("corpus %s is empty: nothing to train on" % corpus)
-    log("encoded %d tokens in %d sentences %.1fs" % (N, len(sents), time.time() - t0))
+    log("encoded %d tokens in %d sentences %.1fs" % (N, n_sents, time.time() - t0))
     if len(dev_ids):
         log("held out the last %d of %d tokens for the loss" % (len(dev_ids), N + len(dev_ids)))
 
@@ -714,7 +722,7 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
     w.region(b"\0" * PAGE)                    # page 0: header, written last
     h = dict(magic=MAGIC, page_size=PAGE, n_words=V, n_marks=n_marks, punct_order=PUNCT_ORDER, K=0,
              token_dtype="u2" if V + 20 < 65535 else "u4", cap=cap, seed=seed, mode=mode,
-             corpus=str(corpus), n_tokens=N, n_sents=len(sents), orders=[])
+             corpus=str(corpus), n_tokens=N, n_sents=n_sents, orders=[])
 
     # marks
     h["marks_off"] = w.region(marks_u64.tobytes())
@@ -739,8 +747,8 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
     # sentences
     tok_dtype = np.uint16 if h["token_dtype"] == "u2" else np.uint32
     h["tok_off"] = w.region(ids.astype(tok_dtype).tobytes())
-    if sentences and len(sents) > 1:
-        ent = make_entries(dict(key=np.arange(len(sents), dtype=np.uint64),
+    if sentences and n_sents > 1:
+        ent = make_entries(dict(key=np.arange(n_sents, dtype=np.uint64),
                                 a=starts.astype(np.uint32), b=lens.astype(np.uint32)))
     else:
         ent = make_entries(dict(key=np.array([0], dtype=np.uint64), a=np.array([0], dtype=np.uint32),
@@ -750,7 +758,7 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
 
     # postings
     if postings:
-        sid_of = np.repeat(np.arange(len(sents), dtype=np.int32), lens)
+        sid_of = np.repeat(np.arange(n_sents, dtype=np.int32), lens)
         keep = (ids > 0) & (ids <= V)
         wi = ids[keep]
         si = sid_of[keep]
@@ -779,8 +787,8 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
     # (the number of distinct words that precede each word), punctuation included
     prev = ids[:-1].astype(np.int64)
     nxt = ids[1:].astype(np.int64)
-    if len(sents) > 1:
-        sid_all = np.repeat(np.arange(len(sents), dtype=np.int32), lens)
+    if n_sents > 1:
+        sid_all = np.repeat(np.arange(n_sents, dtype=np.int32), lens)
         same = sid_all[:-1] == sid_all[1:]
         prev, nxt = prev[same], nxt[same]
     pair = np.unique(prev * n_marks + nxt)
@@ -789,13 +797,13 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
 
     # bonds
     if bonds:
-        sid_of = np.repeat(np.arange(len(sents), dtype=np.int32), lens)
+        sid_of = np.repeat(np.arange(n_sents, dtype=np.int32), lens)
         order = sorted(orders)
         K = max(order)
         tabs = []
         for k in order:
             kk, ww = B.keys_for(ids, k, marks_u64)
-            if len(sents) > 1:
+            if n_sents > 1:
                 m_valid = sid_of[:len(kk)] == sid_of[k:]
                 kk = kk[m_valid]
                 ww = ww[m_valid]
@@ -808,7 +816,7 @@ def build(corpus, out, vocab=20000, mode="stream", orders=(1, 2, 3, 4, 5), cap=6
                 kc = kk_all[1:]
                 nxt = ids[k + 1:]
                 prv = ids[:len(ids) - k - 1]
-                if len(sents) > 1:
+                if n_sents > 1:
                     mv = sid_of[1:len(kc) + 1] == sid_of[k + 1:k + 1 + len(kc)]
                     kc, nxt, prv = kc[mv], nxt[mv], prv[mv]
                 dt = np.dtype([("k", np.uint64), ("w", np.int32), ("u", np.int32)])

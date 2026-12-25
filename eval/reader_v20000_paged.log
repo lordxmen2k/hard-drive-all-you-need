@@ -1,0 +1,14 @@
+{
+ "model": "data/wt2.lex",
+ "text": "data/wt2_valid.txt",
+ "tokens": 26735,
+ "ppl": 202.09,
+ "nll": 5.30871,
+ "orders": 8,
+ "discount": 0.75,
+ "lam": 0.4,
+ "mu": 0.15,
+ "window": 1000,
+ "seconds": 43.5,
+ "ram_mb": 159.4
+}

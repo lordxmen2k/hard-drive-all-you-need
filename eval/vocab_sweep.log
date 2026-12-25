@@ -1,0 +1,8 @@
+  1000  base   23.7  unk 33.17%  known   65.4  cache   22.3 (L=250 lam=0.10)   71.3 MB  42s
+  2000  base   38.0  unk 26.53%  known   87.2  cache   35.3 (L=250 lam=0.10)   86.6 MB  84s
+  4000  base   66.5  unk 19.37%  known  122.8  cache   59.6 (L=250 lam=0.10)   99.1 MB  130s
+  8000  base  110.7  unk 13.40%  known  167.1  cache   95.5 (L=1000 lam=0.20)  108.0 MB  177s
+ 12000  base  145.7  unk 10.47%  known  198.5  cache  121.7 (L=1000 lam=0.20)  111.8 MB  227s
+ 20000  base  194.8  unk  7.63%  known  239.6  cache  157.4 (L=1000 lam=0.20)  115.7 MB  294s
+ 33000  base  248.8  unk  5.50%  known  282.5  cache  192.6 (L=1000 lam=0.20)  119.0 MB  365s
+total 365s

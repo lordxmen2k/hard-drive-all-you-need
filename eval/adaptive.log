@@ -1,0 +1,33 @@
+dev 205185 tokens: file 199.22, stream alone 328.11, stream nll 5.7933 (5s)
+   lam 0.02 -> 176.37
+   lam 0.05 -> 169.02
+   lam 0.10 -> 162.73
+   lam 0.15 -> 159.15
+   lam 0.20 -> 156.98
+   lam 0.30 -> 155.23
+   lam 0.40 -> 155.98
+valid 213880 tokens: file 193.44, stream alone 332.04, stream nll 5.8053 (5s)
+   lam 0.02 -> 169.22
+   lam 0.05 -> 162.14
+   lam 0.10 -> 156.21
+   lam 0.15 -> 152.93
+   lam 0.20 -> 150.99
+   lam 0.30 -> 149.61
+   lam 0.40 -> 150.65
+{
+ "dev": {
+  "base": 199.22,
+  "stream": 328.11,
+  "lam": 0.3,
+  "mix": 155.23,
+  "tokens": 205185
+ },
+ "valid": {
+  "base": 193.44,
+  "stream": 332.04,
+  "lam": 0.3,
+  "mix": 149.61,
+  "tokens": 213880
+ }
+}
+total 30s

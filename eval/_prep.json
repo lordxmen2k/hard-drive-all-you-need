@@ -1,0 +1,170 @@
+[
+ {
+  "soft_prep": false,
+  "templates": {
+   "what": {
+    "exact": 35,
+    "abstain": 2
+   },
+   "which city": {
+    "abstain": 3,
+    "exact": 32,
+    "wrong": 2
+   },
+   "name": {
+    "wrong": 4,
+    "abstain": 6,
+    "exact": 26,
+    "unknown": 1
+   },
+   "is-apos": {
+    "abstain": 7,
+    "exact": 26,
+    "wrong": 4
+   },
+   "what-pos": {
+    "abstain": 7,
+    "exact": 26,
+    "wrong": 4
+   },
+   "which-pos": {
+    "exact": 32,
+    "wrong": 4,
+    "abstain": 1
+   },
+   "capital-of": {
+    "abstain": 11,
+    "exact": 26
+   },
+   "bare": {
+    "exact": 35,
+    "abstain": 2
+   }
+  },
+  "relations": {
+   "currency": {
+    "abstain": 29,
+    "exact": 3,
+    "unknown": 4,
+    "wrong": 1
+   },
+   "language": {
+    "abstain": 32,
+    "wrong": 1,
+    "exact": 3
+   },
+   "largest_city": {
+    "exact": 9,
+    "abstain": 24,
+    "wrong": 4
+   }
+  },
+  "controls": [
+   [
+    "What is the capital of Atlantis?",
+    null
+   ],
+   [
+    "What is the capital of Zorgland?",
+    null
+   ],
+   [
+    "What is the colour of France?",
+    null
+   ],
+   [
+    "What is the capital of the Moon?",
+    null
+   ],
+   [
+    "Who is the king of Norway?",
+    "viii"
+   ]
+  ]
+ },
+ {
+  "soft_prep": true,
+  "templates": {
+   "what": {
+    "abstain": 6,
+    "exact": 29,
+    "wrong": 2
+   },
+   "which city": {
+    "exact": 33,
+    "wrong": 3,
+    "abstain": 1
+   },
+   "name": {
+    "wrong": 4,
+    "abstain": 11,
+    "exact": 21,
+    "unknown": 1
+   },
+   "is-apos": {
+    "abstain": 7,
+    "exact": 26,
+    "wrong": 4
+   },
+   "what-pos": {
+    "abstain": 7,
+    "exact": 26,
+    "wrong": 4
+   },
+   "which-pos": {
+    "exact": 32,
+    "wrong": 4,
+    "abstain": 1
+   },
+   "capital-of": {
+    "exact": 28,
+    "abstain": 9
+   },
+   "bare": {
+    "abstain": 2,
+    "exact": 31,
+    "wrong": 4
+   }
+  },
+  "relations": {
+   "currency": {
+    "abstain": 24,
+    "exact": 7,
+    "wrong": 3,
+    "unknown": 3
+   },
+   "language": {
+    "abstain": 31,
+    "wrong": 1,
+    "exact": 4
+   },
+   "largest_city": {
+    "abstain": 24,
+    "wrong": 8,
+    "exact": 5
+   }
+  },
+  "controls": [
+   [
+    "What is the capital of Atlantis?",
+    null
+   ],
+   [
+    "What is the capital of Zorgland?",
+    null
+   ],
+   [
+    "What is the colour of France?",
+    null
+   ],
+   [
+    "What is the capital of the Moon?",
+    null
+   ],
+   [
+    "Who is the king of Norway?",
+    "viii"
+   ]
+  ]
+ }
+]
