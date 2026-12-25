@@ -4,7 +4,8 @@
 The model is one file. Its page 0 is a JSON header; the pages after it are, in
 order, a mark per word, the word strings and their offsets, a trie, the token
 array, a sentence B-tree, the posting cells and their B-tree, the backing
-distribution, the bond cells and their B-tree. Every table is the same B-tree, one
+distribution, the bond cells and their B-tree (and, in the compact layout, a second
+B-tree of single-successor keys). Every table is the same B-tree, one
 node per 4\,KiB page, built by sorting the entries and writing the leaves and then
 the levels above them. Nothing is computed at query time that is not an index
 lookup, an intersection or a tally. Figure~\ref{fig:model} shows the parts and
@@ -14,7 +15,7 @@ trained.
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{../figures/fig1_model.pdf}
-\caption{The model file and its parts. All three tables are one B-tree of 4\,KiB
+\caption{The model file and its parts. Every table is the same B-tree of 4\,KiB
 pages (68 entries per leaf, 341 children per node); the pager counts every page it
 reads, and a bounded page cache (default 256 pages, 1\,MiB) is the only memory the
 model keeps resident between reads. Detailed figures for both trained models are in

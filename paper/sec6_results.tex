@@ -137,10 +137,10 @@ are unknown; at $V=33\,000$ it scores 248.8 and 5.50\% are unknown. Between them
 the perplexity rises because every additional type becomes a separate outcome the
 ladder must place mass on, while the one cheap outcome that used to collect the
 rare ones is split into many expensive ones. The known-token perplexity --- the
-perplexity of the same model on the tokens whose id it actually knows --- moves the
-other way, from 282.5 at $33\,000$ words to 167.1 at $8\,000$: a larger output
-space makes every word individually rarer and the model less sharp on the words it
-does know.
+perplexity of the same model on the tokens whose id it actually knows --- falls
+with the vocabulary too, from 282.5 at $33\,000$ words to 167.1 at $8\,000$: a
+larger output space makes every word individually rarer, and the ladder is less
+sharp even on the words it does know.
 
 \begin{table*}[!t]
 \centering
