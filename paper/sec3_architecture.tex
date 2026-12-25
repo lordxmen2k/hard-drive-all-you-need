@@ -29,7 +29,7 @@ Text is tokenised at the word level: a word is a run of letters, digits and
 internal apostrophes or hyphens, case preserved; punctuation marks are tokens of
 their own and are given ids above the vocabulary. The vocabulary is the $V$ most
 frequent types of the corpus that are not a literal unknown marker
-($V=20\,000$ for WikiText-2, $80\,000$ for the Wikipedia model). Each type has an
+(the WikiText-2 models use $V=20\,000$ and $V=8\,000$, the Wikipedia model $80\,000$). Each type has an
 id $1\dots V$, and every id has a 64-bit \emph{mark}: a pseudo-random number drawn
 once by the builder from a seeded generator and stored in the file. Unknown words
 map to id 0; punctuation maps to an id above $V$ depending on the mark.
@@ -166,40 +166,60 @@ page as the regions are filled and page 0 is rewritten last with the header.
 \label{sec:query}
 
 The decoder is a read-out, not a generator, and it is generic in the sense that
-matters here: it has never seen a question template. It is given the question as
-text, normalises case, tokenises it with the same tokeniser, and turns each token
-into an id ($0$ if the dictionary does not have it). Then, for each position $h$ in
-turn, it treats token $h$ as the \emph{hole} and the remaining tokens, in order,
-as the \emph{frame}. The frame must be found inside one of the model's sentences
-as an ordered subsequence with the following rules, which were fixed before the
-evaluation and not tuned on it: the tokens must appear in the frame's order; at
-most one inserted block is allowed inside the span, of at most \code{gapmax}
-tokens (default 5); a punctuation token inside the span makes the match invalid (a
-frame may not jump over a comma or a full stop); and if the last two frame tokens
-are not adjacent, the second-to-last must occur inside the inserted block (so that
-a repeated complement chain is the only excuse for a gap at the end).
+matters here: it has never seen a question template. It takes the question as
+text, normalises case, tokenises it with the same tokeniser, drops the possessive
+clitic (France's is read as France), and treats the remaining tokens as a
+\emph{bag}: a multiset of token ids, $0$ where the dictionary does not hold the
+word. It carries no word list but the five copulas, is, are, was, were and be; a
+closed class of prepositions is present in the code and switched off, measured
+worse in Section~\ref{sec:negatives}.
 
-Candidates are found by intersecting the posting lists of the frame's words,
-rarest first, dropping the words whose document frequency exceeds \code{df\_max}
-(60\,000) after the first, and reading only the sentences in the intersection. If
-a frame word is not in the dictionary, its posting list is empty and the frame
-contributes nothing; a hole token outside the dictionary is harmless, a frame
-token outside it forces abstention. For each candidate sentence the frame is
-matched; if it matches, the word in the slot is read from the sentence's flank: for
-a hole at the beginning, walk back from the first frame token skipping commas and
-parenthesised spans, and take the first content word (a word of id above the
-function-word cut, the 100 most frequent types of the corpus) that is not itself a
-frame word; for a hole at the end, take the first content word after the last
-frame token; for a hole in the middle no slot word is taken, the sentence still
-counts as a hit. The slot words are tallied; the answer is the most frequent, its
-\emph{confidence} is its share of the tally, and the model \emph{abstains} if that
-share is below $\tau$ (default $0.5$) or if no sentence matched at all. The first
-hole that yields any matched sentence is used and the search stops there.
+A \emph{hole} is removed from the bag to form the \emph{frame}: the empty hole,
+then every single word of the bag, then every pair of words in the model's
+function band (the 100 most frequent types). Holes are ordered by the bag alone
+--- empty, then single words, then pairs, within a size by decreasing document
+frequency --- and each hole with a non-empty frame yields a candidate set of
+sentences: the intersection of the posting lists of the frame's words, rarest
+first, the intersection stopping at a word whose list is longer than \code{df\_max}
+(60\,000) once a candidate set exists. If a frame word is not in the dictionary its
+posting list is empty and the hole yields nothing. The holes are then read by the
+size of their candidate set, smallest first: the most specific frame the corpus
+can confirm is read first.
 
-That is the whole decoder. There is no list of question words in the code, no
-lookup keyed on ``capital of'', and no question-shaped line in the training file:
-what matches is the model's own sentence, and what is returned is a word that
-stood next to it.
+For each sentence in that set, in sentence-id order, the read-out finds the
+tightest span of the sentence's words that holds every frame id, where a
+punctuation token breaks a span so that no match crosses a full stop, comma or
+bracket; the span is then checked to hold each frame word's multiplicity. A frame
+word that occurs in the span more often than the frame holds it invalidates the
+span if it is a content word (id above the function-word cut), and the span may
+hold at most \code{gapmax} (default 3) other words. If a span survives, the
+answer is read from it: if the span holds a copula, or one sits just outside it,
+and every other frame word lies on one side of the copula, the answer is the first
+content word on the far side, walking through commas and over parenthetical spans
+but not through other punctuation; with no copula the answer is the first content
+word to the left of the span, else to the right. Function words and the frame's
+own words are passed over; an answer id of 0 is a word the file does not hold and
+counts as an abstention, not as an answer. The read-out reads at most 400
+sentences per hole.
+
+The first hole that yields matched sentences decides the answer and the search
+stops there. Its hits are tallied by their answer phrase (here one word,
+\code{ph}=1), but only hits whose inserted-word count is the minimum found or one
+above it, so that the tighter match is preferred. The answer is the most frequent
+phrase; its \emph{confidence} is its share of the tally; and the read-out
+\emph{abstains} if that share is below $\tau$ (default 0.5), if the tally is tied,
+if no sentence matched at all, or if the winning id is unknown.
+
+No relation, country, question word or question shape occurs in the rule. Because
+the bag is a multiset, the holes are ordered by the bag and the sentences are
+visited by id, permuting the question's words cannot change the answer, which
+Section~\ref{sec:results} measures on four fixed permutations of each of 37
+questions (0 of 148 differ). The earlier ordered read-out --- a frame as an
+ordered subsequence, one hole position at a time, the slot word read from the
+flank --- is kept as \code{Lexicon.ask\_ordered}; both are compared in
+Table~\ref{tab:paraphrase}. There is no lookup keyed on a relation, no
+question-shaped line in the training file, and nothing computed that is not an
+index lookup, an intersection or a tally.
 
 \subsection{A Hilbert-space reading of the same table}
 \label{sec:hilbert}

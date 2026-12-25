@@ -68,12 +68,14 @@ for t in pos:
     m.pager.reset_stats()
     wreads.append(m.ladder([int(x) for x in va[t - 5:t]])["reads"])
 json.dump({"reads_per_word_sample": [int(x) for x in wreads]}, open("eval/wt2_reads_sample.json", "w"))
-qreads = [q["page_reads"] for q in qa["questions"]]
+qb = json.load(open("eval/qa_bag.json"))
+qreads = [q["page_reads"] for q in qb["capitals_detail"]]
 fig, ax = plt.subplots(figsize=(3.3, 2.3))
-bins = np.arange(0, 170, 8)
+bins = np.arange(0, 200, 8)
 ax.hist(wreads, bins=bins, histtype="step", color=BLUE, lw=1.2,
         label="per predicted word (mean %.1f)" % wt2["reads_per_word_cold"]["mean"])
-ax.hist(qreads, bins=bins, histtype="step", color=RED, lw=1.2, label="per question (mean 51.7)")
+ax.hist(qreads, bins=bins, histtype="step", color=RED, lw=1.2,
+        label="per question, bag read-out (mean %.1f)" % qb["capitals37"]["mean_reads"])
 ax.set_xlabel("page reads (cold cache, 4 KiB pages)"); ax.set_ylabel("count")
 ax.legend(frameon=False, fontsize=6.6)
 fig.savefig(os.path.join(OUT, "fig3_reads.pdf")); plt.close(fig)
@@ -138,4 +140,22 @@ ax2 = ax.twinx()
 ax2.set_ylim(0, ax.get_ylim()[1] * 3)
 ax2.set_yticks([]); ax2.spines["right"].set_visible(False)
 fig.savefig(os.path.join(OUT, "fig6_price.pdf")); plt.close(fig)
+
+# ---- fig 7: perplexity against the output vocabulary ------------------------------------
+vs = json.load(open("eval/vocab_sweep.json"))
+vsks = sorted(int(k) for k in vs)
+vp = [vs[str(k)]["ppl"] for k in vsks]
+vc = [vs[str(k)]["cache"]["ppl"] for k in vsks]
+fig, ax = plt.subplots(figsize=(3.3, 2.35))
+ax.plot(vsks, vp, "-o", color=BLUE, ms=4, lw=1.2, label="ladder, K=5")
+ax.plot(vsks, vc, "-s", color=LIGHT, ms=3.5, lw=1.1, label="with word cache L=1000")
+rd = json.load(open("eval/reader_fit_v8000.json"))
+ax.plot([8000], [rd["best"]["valid"]], "*", color=RED, ms=9,
+        label="V=8000, with the reader (83.24)")
+ax.set_xscale("log")
+ax.set_xticks([1000, 2000, 4000, 8000, 20000, 33000])
+ax.set_xticklabels(["1k", "2k", "4k", "8k", "20k", "33k"])
+ax.set_xlabel("output vocabulary V"); ax.set_ylabel("perplexity, WT2 valid")
+ax.legend(frameon=False, fontsize=6.4, loc="upper left")
+fig.savefig(os.path.join(OUT, "fig7_vocab.pdf")); plt.close(fig)
 print("figures written:", sorted(os.listdir(OUT)))

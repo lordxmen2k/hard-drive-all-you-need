@@ -27,6 +27,18 @@ def thin(n):
     return "\\,".join(out)
 
 
+def thin1(x):
+    """One decimal, thin-spaced thousands as the paper writes it (5 829.7)."""
+    s = thin(int(x))
+    return s + ".%d" % round((x - int(x)) * 10)
+
+
+def log_json(path):
+    """A log that ends in one JSON object followed by timing lines."""
+    txt = open(path).read()
+    return json.loads(txt[:txt.index("}") + 1])
+
+
 def tex_files():
     return sorted(PAPER.glob("*.tex"))
 
@@ -205,6 +217,92 @@ def expected_numbers():
         for k, r in d.items():
             need.append(("%d/%d/%d" % (r["exact"], r["abstained"], r["wrong"]),
                          "%s phrasing %s" % (fn, k)))
+    # ---- the bag read-out (the shipped query path of lexicon/query.py)
+    qb = json.load(open(ev / "qa_bag.json"))
+    cb = qb["capitals37"]
+    need.append(("%d of %d" % (cb["exact"], cb["n"]), "bag read-out exact answers"))
+    need.append(("%d/%d/%d" % (cb["exact"], cb["abstain"], cb["wrong"]), "bag capital set exact/abstain/wrong"))
+    need.append(("abstains on the other %d" % cb["abstain"], "bag abstentions"))
+    need.append(("%.1f" % cb["mean_reads"], "bag mean reads per question"))
+    need.append(("%d" % cb["max_reads"], "bag max reads per question"))
+    need.append(("%.4f" % cb["mean_seconds"], "bag seconds per question"))
+    sho = qb["shuffles"]
+    need.append(("%d of %d" % (sho["differing"], sho["total"]), "bag permutation invariance"))
+    for k, r in qb["templates"].items():
+        need.append(("%d/%d/%d" % (r["exact"], r["abstain"], r["wrong"]), "bag phrasing %s" % k))
+    tt = [sum(r[x] for r in qb["templates"].values()) for x in ("exact", "abstain", "wrong")]
+    need.append(("%d/%d/%d" % tuple(tt), "bag eight-phrasing totals"))
+    need.append(("of %d" % sum(r["n"] for r in qb["templates"].values()), "eight phrasing sets of 37"))
+    for k, r in qb["relations"].items():
+        need.append(("%d/%d/%d/%d" % (r["exact"], r["abstain"], r["wrong"], r["unknown"]),
+                     "bag relation %s" % k))
+        need.append(("of %d" % r["n"], "bag relation %s n" % k))
+    # ---- the bag ablations
+    ba = json.load(open(ev / "qa_bag_ablation.json"))
+    for tag, r in ba["gapmax"].items():
+        need.append(("%d / %d / %d" % (r["exact"], r["abstain"], r["wrong"]), "bag gapmax %s" % tag))
+    for tag in ("0", "200"):
+        r = ba["func_cut"][tag]
+        need.append(("%d / %d / %d" % (r["exact"], r["abstain"], r["wrong"]), "bag func cut %s" % tag))
+    # ---- the vocabulary curve
+    vs2 = json.load(open(ev / "vocab_sweep.json"))
+    for k, r in vs2.items():
+        need.append(("%.1f" % r["ppl"], "vocab %s ppl" % k))
+        need.append(("%.2f" % (100 * r["unk_rate"]), "vocab %s unknown pct" % k))
+        need.append(("%.1f" % r["ppl_known"], "vocab %s known-token ppl" % k))
+        need.append(("%.1f" % r["cache"]["ppl"], "vocab %s cache ppl" % k))
+        need.append(("%.1f" % r["file_mb"], "vocab %s MB" % k))
+    # ---- the decoder's reader
+    for fn, tag in (("reader_fit_v8000.json", "8k"), ("reader_fit.json", "20k")):
+        rr = json.load(open(ev / fn))
+        need.append(("%.2f" % rr["base"]["dev"], "reader %s dev before" % tag))
+        need.append(("%.2f" % rr["base"]["valid"], "reader %s valid before" % tag))
+        need.append(("%.2f" % rr["best"]["dev"], "reader %s dev after" % tag))
+        need.append(("%.2f" % rr["best"]["valid"], "reader %s valid after" % tag))
+        need.append(("%.2f" % rr["best"]["discount"], "reader %s discount" % tag))
+        need.append(("%.2f" % rr["best"]["lam"], "reader %s lambda" % tag))
+        need.append(("%.2f" % rr["best"]["mu"], "reader %s mu" % tag))
+        need.append(("%d" % rr["best"]["L"], "reader %s window" % tag))
+    rp = log_json(ev / "reader_v8000_paged.log")
+    need.append(("%.2f" % rp["ppl"], "reader paged ppl"))
+    need.append((thin(int(rp["tokens"])), "reader paged tokens"))
+    need.append(("%.1f" % rp["seconds"], "reader paged seconds"))
+    need.append(("%.1f" % rp["ram_mb"], "reader paged RAM"))
+    # ---- the corpus lever, and the extrapolation from its exponent
+    c1 = log_json(ev / "wt103_1m_eval.log")
+    c4 = log_json(ev / "wt103_4m_eval.log")
+    need.append(("%.1f" % c1["ppl"], "corpus 1M ppl"))
+    need.append(("%.1f" % c4["ppl"], "corpus 4M ppl"))
+    need.append(("%.1f" % c1["file_mb"], "corpus 1M MB"))
+    need.append(("%.1f" % c4["file_mb"], "corpus 4M MB"))
+    exponent = math.log(c1["ppl"] / c4["ppl"]) / math.log(c4["train_tokens"] / c1["train_tokens"])
+    need.append(("%.2f" % exponent, "corpus scaling exponent"))
+    base_tokens = 2051910.0
+    r8 = json.load(open(ev / "reader_fit_v8000.json"))
+    r20 = json.load(open(ev / "reader_fit.json"))
+    n100 = base_tokens * (wt2["5"] / 100.0) ** (1.0 / exponent) / 1e6
+    need.append(("%d million" % round(n100), "tokens for base 100 at V=20k"))
+    n100r = base_tokens * (r20["best"]["valid"] / 100.0) ** (1.0 / exponent) / 1e6
+    need.append(("%d million" % round(n100r), "tokens for 100 with the reader"))
+    # ---- the three coverage levers tried and rejected
+    soft = json.load(open(ev / "_soft.json"))
+    st_soft = [d for d in soft if d["soft"]][0]
+    need.append(("%d/%d/%d" % (st_soft["templates"]["exact"], st_soft["templates"]["abstain"],
+                               st_soft["templates"]["wrong"]), "soft function words phrasing totals"))
+    lc = st_soft["relations"]["largest_city"]
+    need.append(("%d/%d/%d" % (lc[0], lc[1], lc[2]), "soft function words largest city"))
+    prep = [json.loads(l) for l in open(ev / "_prep.log").read().strip().splitlines()]
+    p0, p1 = prep[0], prep[1]
+    need.append(("%.1f" % p0["mean_reads"], "reads per query before soft prepositions"))
+    need.append((thin1(p1["mean_reads"]), "reads per query after soft prepositions"))
+    need.append(("%d to %d" % (p0["relations"]["currency"]["exact"], p1["relations"]["currency"]["exact"]),
+                 "currency exact under a soft preposition"))
+    need.append(("%d to %d" % (p0["relations"]["largest_city"]["exact"], p1["relations"]["largest_city"]["exact"]),
+                 "largest city exact under a soft preposition"))
+    need.append(("%d to %d" % (p0["relations"]["largest_city"]["wrong"], p1["relations"]["largest_city"]["wrong"]),
+                 "largest city wrong under a soft preposition"))
+    # ---- the published modified Kneser-Ney comparison
+    need.append(("248.7", "published modified KN 5-gram on WikiText-2"))
     return need
 
 

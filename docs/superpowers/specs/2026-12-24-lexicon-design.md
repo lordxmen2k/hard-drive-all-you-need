@@ -1,8 +1,8 @@
-# A Hard Drive Is All You Need — design note
+# A Hard Drive Is All You Need; a CPU Is All It Takes — design note
 
 Date: 2026-12-24. Status: approved (title locked by the owner; direction set across this session).
 
-**Title** · A Hard Drive Is All You Need: A Word-Level Language Model Built from a
+**Title** · A Hard Drive Is All You Need; a CPU Is All It Takes — A Word-Level Language Model Built from a
 Dictionary, Its Associations, and a B-Tree
 
 **Author** Gerald Enrique Nelson Mc Kenzie, Tico Internet LLC · 2026 · Apache-2.0

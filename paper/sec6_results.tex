@@ -55,7 +55,7 @@ order read on the bond ladder of Eq.~\eqref{eq:ladder}.}
 \end{figure}
 
 The literature comparison is deliberately modest. Neural baselines on the same
-benchmark are reported far below 100\cite{wt2}, and we make no claim to approach
+benchmark are reported far below 100~\cite{wt2}, and we make no claim to approach
 them: a word-level perplexity of 194.8 at a $20\,000$-word vocabulary with unknown
 markers is the quality of a good smoothed n-gram model, nothing more. What we claim
 about this number is its cost: 14.8 page reads per predicted word on a cold cache,
@@ -124,19 +124,190 @@ B: ten folds & 195.45 & 193.88 & 194.8 & 193.4 \\
 \end{tabular}
 \end{table*}
 
+\subsection{Perplexity against the vocabulary}
+\label{sec:vocab}
+
+Every number so far was measured at a $20\,000$-word vocabulary. The vocabulary is
+itself a lever on the reported perplexity, and the sweep in Table~\ref{tab:vocab}
+holds everything else fixed --- the same $2\,051\,910$ training tokens, the same
+orders 1--5, cap $100\,000$, the same all-or-nothing scoring over all $213\,880$
+predicted positions of the validation set --- and varies only the size of the
+output vocabulary. At $V=1\,000$ the ladder scores 23.7 and 33.17\% of the tokens
+are unknown; at $V=33\,000$ it scores 248.8 and 5.50\% are unknown. Between them
+the perplexity rises because every additional type becomes a separate outcome the
+ladder must place mass on, while the one cheap outcome that used to collect the
+rare ones is split into many expensive ones. The known-token perplexity --- the
+perplexity of the same model on the tokens whose id it actually knows --- moves the
+other way, from 282.5 at $33\,000$ words to 167.1 at $8\,000$: a larger output
+space makes every word individually rarer and the model less sharp on the words it
+does know.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{The output vocabulary against the ladder, same $2\,051\,910$ training
+tokens, orders 1--5, $K=5$, all $213\,880$ predicted positions of the WikiText-2
+validation set. Unknown rate is the share of validation tokens mapped to id 0
+(including the corpus's own unknown marker); known-token ppl is the perplexity on
+the remaining tokens; the cache column is the decoder word cache $L=1000$,
+$\lambda=0.20$ (Section~\ref{sec:cache}). Files are the compact ladder at cap
+$100\,000$.}
+\label{tab:vocab}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}r r r r r r@{}}
+\toprule
+$V$ & ppl & Unknown & Known-token ppl & With cache & File MB \\
+\midrule
+1\,000 & 23.7 & 33.17\% & 65.4 & 22.3 & 71.3 \\
+2\,000 & 38.0 & 26.53\% & 87.2 & 35.3 & 86.6 \\
+4\,000 & 66.5 & 19.37\% & 122.8 & 59.6 & 99.1 \\
+8\,000 & 110.7 & 13.40\% & 167.1 & 95.5 & 108.0 \\
+12\,000 & 145.7 & 10.47\% & 198.5 & 121.7 & 111.8 \\
+20\,000 & 194.8 & 7.63\% & 239.6 & 157.4 & 115.7 \\
+33\,000 & 248.8 & 5.50\% & 282.5 & 192.6 & 119.0 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../figures/fig7_vocab.pdf}
+\caption{Perplexity against the output vocabulary on WikiText-2 validation (ladder
+$K=5$, the same training tokens), the same ladder with the word cache, and the
+$8\,000$-word file with the decoder's reader (83.24, Section~\ref{sec:reader}).
+} 
+\label{fig:vocab}
+\end{figure}
+
+Two conclusions follow, and they are the honest frame for everything below. First,
+the $33\,000$-word row is the WikiText-2 native vocabulary, and its 248.8 matches
+the published modified Kneser--Ney 5-gram at 248.7~\cite{chiu20}: our ladder is a
+faithful implementation of the estimator, neither better nor worse. The fall from
+248.8 at $33\,000$ words to 194.8 at $20\,000$ is not a sharper model. At
+$V=20\,000$ the 7.63\% unknown rate is 2.15\% words outside the dictionary
+(4\,602 tokens, 2\,218 types) plus the corpus's own unknown marker --- 11\,718
+tokens, 5.48\% --- which is excluded from the dictionary by construction; at
+$V=33\,000$ the first part falls to 0.02\% (44 tokens, 15 types), the file grows
+from 115.7 to 119.0\,MB (5.82 million keys), and the perplexity rises. The 194.8 is
+2.1\% more tokens lumped into a cheap unknown token, whose probability is about
+2.8 nats, than the native-vocabulary run: cheaper, not informed. Second, a
+perplexity below 100 at $8\,000$ words is likewise a statement about the output
+space: 13.40\% of the validation stream is answered with the unknown token, and a
+110.7 or an 83.24 is the perplexity of a model that has been allowed to say
+\emph{unknown} about one token in seven. A reader of these tables should hold both
+numbers in mind: the perplexity, and the share of the stream that it is a
+perplexity over.
+
+\subsection{The decoder's reader: 83.24 on validation}
+\label{sec:reader}
+
+The number below 100 is the $8\,000$-word file plus one thing the file does not
+hold. The decoder can be given a \emph{reader}: a causal n-gram memory of the stream
+it has just read. It keeps counts of contexts of up to eight words in the stream
+already decoded, with one absolute discount, its bottom rung being the file's own
+ladder; that memory is mixed with the file's distribution as
+$p=(1-\lambda)\,p_{\text{file}}+\lambda\,p_{\text{stream}}$, and a recency window of
+the last $L$ words is mixed on top, $p'=(1-\mu)\,p+\mu\,c_w/L$. Nothing is written
+to the file; the reader is a decoder algorithm with five settings (orders, discount,
+$\lambda$, $\mu$, $L$) fitted on the held-out tenth of the training text, and its
+state lives in RAM.
+
+Table~\ref{tab:reader} gives the two models. On the $8\,000$-word file the ladder
+alone scores 110.75 on validation and the reader takes the same file to 83.24
+(dev 108.27 to 82.61) at orders 8, discount 0.90, $\lambda=0.45$, $\mu=0.10$,
+$L=250$. On the $20\,000$-word file the ladder's 193.44 goes to 131.80 (dev 199.22
+to 137.50) at orders 8, discount 0.75, $\lambda=0.40$, $\mu=0.15$, $L=1000$. The
+$8\,000$-word row was verified end to end through the paged path: 213\,879 tokens,
+297.1\,s, 634.4\,MB peak memory. The reader also beats the four-kilobyte word
+cache of Section~\ref{sec:cache} in the same column of Table~\ref{tab:vocab}: 95.5
+at $8\,000$ words and 157.4 at $20\,000$ are what a histogram of the last thousand
+words gives, against 83.24 and 131.80 for conditioned counts.
+
+\begin{table*}[!t]
+\centering
+\small
+\caption{The decoder's reader (Section~\ref{sec:reader}), fitted on a held-out
+tenth of the training text and reported on the dev slice and the WikiText-2
+validation set. The 8\,000-word row is the under-100 result; it was run end to end
+through the paged ladder (tokens, seconds and peak RAM of that run). The 20\,000-word
+row is the fit's own evaluation. Nothing in either column is written to the file.}
+\label{tab:reader}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}r c c c c c c c c@{}}
+\toprule
+$V$ & Dev before & Dev after & Valid before & Valid after & Orders & Disc. & $\lambda$ & $\mu$ \\
+\midrule
+8\,000 & 108.27 & \textbf{82.61} & 110.75 & \textbf{83.24} & 8 & 0.90 & 0.45 & 0.10 \\
+20\,000 & 199.22 & 137.50 & 193.44 & 131.80 & 8 & 0.75 & 0.40 & 0.15 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The qualification is the same as for the cache and it is the reason the reader is
+described as a decoder's property, not as the model's: it is an \emph{online}
+measure. Each position is predicted with knowledge of the validation words before
+it, which no fixed model has, and the state is 634.4\,MB of RAM at the
+$8\,000$-word settings. What belongs to the file alone is the 110.75 at
+$8\,000$ words and the 193.44 at $20\,000$; 83.24 and 131.80 are what the same
+files cost when a decoder is allowed to remember the stream and nothing is
+forgotten when it ends. The trade is stated in one sentence: a smaller output
+vocabulary (13.40\% unknown at $8\,000$ words) and a reader with memory of the
+stream are what buy the number below 100, not a sharper estimator.
+
+\subsection{The corpus lever}
+\label{sec:corpus}
+
+The other way to move the number is to count more text. The builder takes any
+plain-text prefix of the same distribution, and Table~\ref{tab:corpus} measures
+three: 1.0, 2.05 and 4.0 million tokens of WikiText-103 train, at $V=20\,000$ and
+$K=5$. The ladder goes 232.3, 194.8, 167.0, which is a perplexity against the
+number of counted tokens of about $N^{-0.24}$. The 2.05-million point is the
+WikiText-2 train split itself, which is a subset of the WikiText-103 train split;
+the extra tokens are same-domain training text and no validation token is counted
+(the validation set is the same WikiText-2 validation set). The price is memory:
+the build peaks at 2.1\,GB at 2.05 million tokens, and the 4.0-million build needs
+about 4\,GB, which is where the shipped builder stops. Extrapolating the fit, a
+base perplexity of 100 at $V=20\,000$ would need about 34 million tokens and a file
+of about 1.5\,GB, or about 7 million tokens with the reader of
+Section~\ref{sec:reader}. A count model on two million tokens has no way to a lower
+number at a fixed vocabulary that is not one of these two levers; the 33\,000-word
+row of Table~\ref{tab:vocab} does not move.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{The corpus lever at $V=20\,000$, orders 1--5. The 1.0M and 4.0M rows are
+prefixes of WikiText-103 train; 2.05M is WikiText-2 train. Perplexity on the same
+WikiText-2 validation set.}
+\label{tab:corpus}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}r r r@{}}
+\toprule
+Training tokens & File MB & ppl \\
+\midrule
+1.0M & 59.7 & 232.3 \\
+2.05M & 115.7 & 194.8 \\
+4.0M & 215.1 & 167.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{A decoder cache in four kilobytes}
 \label{sec:cache}
 
-The file need not know what the decoder remembers. We add a word cache to the
-decoder: a ring buffer of the last $L$ predicted tokens kept in RAM, with its word
-histogram, mixed with the ladder as $p'=(1-\lambda)\,p_{\text{ladder}}+\lambda\,
-c_w/L$, where $c_w$ is the count of $w$ in the window. $L$ and $\lambda$ are chosen
-on the held-out tenth of the training text --- the same slice the mixing weights are
+Before the reader there was a cheaper memory. We add a word cache to the decoder: a
+ring buffer of the last $L$ predicted tokens kept in RAM, with its word histogram,
+mixed with the ladder as $p'=(1-\lambda)\,p_{\text{ladder}}+\lambda\,c_w/L$, where
+$c_w$ is the count of $w$ in the window. $L$ and $\lambda$ are chosen on the
+held-out tenth of the training text --- the same slice the mixing weights are
 fitted on --- over a coarse grid ($L$ 250, 1\,000, 4\,000; $\lambda$ 0.02 to 0.30).
 The choice is $L=1000$, $\lambda=0.20$: on the held-out tenth the perplexity falls
 from 199.22 to 163.44, and on the validation set from 193.44 to 158.31. The cache is
 3.9\,KB of ring buffer; the file is untouched and the page reads are unchanged at
-14.8, because the ladder is still consulted for every word.
+14.8, because the ladder is still consulted for every word. Its table column in
+Table~\ref{tab:vocab} shows what it gives across vocabularies; the reader of
+Section~\ref{sec:reader} replaces it with conditioned counts and is better at every
+size.
 
 The qualification is that this is an online measure: the cache is filled as the
 validation stream is decoded, so each position is predicted with knowledge of the
@@ -179,17 +350,6 @@ Cap & ppl & MB & Reads \\
 \end{tabular}
 \end{table}
 
-\paragraph{The vocabulary.} The unknown rate on the validation set is 2.15\% at
-$V=20\,000$ (4\,602 tokens, 2\,218 types) and 0.02\% at $V=33\,000$ (44 tokens, 15
-types); the rest of what the model calls unknown is the corpus's own
-\code{<unk>} marker --- 11\,718 tokens, 5.48\% --- which is excluded from the
-dictionary by construction. A build at $V=33\,000$ costs 3.3\,MB more (119.0\,MB,
-5.82 million keys) and scores 248.8 where the 20\,000-word model scores 194.8. The
-perplexity is of one word stream at two output spaces: adding 13\,000 rare types
-makes each of them individually unlikely and takes mass from the single unknown
-token that used to collect them, and the ladder's tail is not sharp enough to pay
-that back. A larger dictionary is not, by this measure, a better model.
-
 \paragraph{The discounts.} One more degree of freedom was tried: a per-order scale
 $s_k$ on the discount of rung $k$, five free numbers. An unconstrained coordinate
 search on the held-out tenth finds a perplexity of 136.64 with the scale at 1.75
@@ -202,86 +362,107 @@ on the first two orders and 1.0 on the rest, and the held-out tenth moves from
 199.22 to 198.45 --- 0.8 points for two more free numbers and a fit that is no
 longer a convex combination of the rungs. We did not ship them.
 
+\paragraph{Three levers on the read-out's coverage.} The bag read-out abstains
+rather than guessing, and three ways to loosen it were tried on the same 37
+countries and rejected; all three options are still in \code{lexicon/query.py}
+and switched off by default. \emph{Soft function words}: any word of the function
+band may differ between the question and the sentence, which takes the eight
+phrasings from 238 exact, 40 abstained and 18 wrong to 136 exact, 116 abstained
+and 44 wrong, and largest city from 9/24/4 to 0/23/14. \emph{A preposition in the
+hole}: it raises currency from 3 to 7 exact but takes largest city from 9 to 5
+exact and wrong answers from 4 to 8, and the mean page reads per query from 47.5
+to 5\,829.7. \emph{A two-word answer slot}: the coverage stays where it was and
+three answers become partial names rather than words (Haakon VIII for the king of
+Norway, Venezuelan bolivar), which is why the shipped read-out returns one word. A
+read-out that abstains better than it guesses is the one we kept.
+
 \subsection{Model variations}
 
 The parameters a user of the model can set at query time are the abstention
 threshold $\tau$, the longest inserted block \code{gapmax}, the document-frequency
 cut \code{df\_max} that keeps function words out of the posting intersection, and
 the function-word cut of the dictionary (the 100 most frequent types by default).
-Table~\ref{tab:ablation} varies them one at a time on the 37 capital questions and
-reports exact answers. The read-out is insensitive to $\tau$ between 0.3 and 0.5
-(both 37; raising it to 0.7 or 0.9 loses two, because a two-vote tally gives
-exactly 0.5), insensitive to \code{df\_max} across two orders of magnitude and to
-the function-word cut between 0 and 300; and sensitive to \code{gapmax}, which is
-the one rule the frames depend on: with no inserted block allowed, 10 of 37; with
-one or two tokens, 29; with three, 36; with five, 37. The gaps are words like
-``city'' in ``the capital city of france'' or ``hashemite kingdom of'' in the
-sentence for Jordan, and a rule that must be stated because a read-out with loose
-gaps was measured at 22/37 in an early prototype and was matching ``capital of
-maharashtra'' for many countries.
+Table~\ref{tab:ablation} varies them one at a time on the 37 capital questions with
+the bag read-out and reports exact/abstained/wrong. The read-out is insensitive to
+$\tau$ between 0.3 and 0.9 (all 35/2/0: a two-hit tally gives a share of 0.5 and
+abstains on the tie), and to \code{df\_max} across two orders of magnitude from
+1\,000 to 60\,000 (35/2/0 in all four). It is mildly sensitive to the
+function-word cut: with no function-word band at all one answer is lost (34/3/0),
+50 and 100 give 35/2/0, and 200 or 300 lose two answers and add one wrong
+(33/3/1). It is sensitive to \code{gapmax}, which is the one rule the frames
+depend on: with no inserted word allowed, 15 of 37 exact and 22 abstained; with
+one or two, 30/7/0; with three, the default, 35/2/0; with five, 33/2/2 --- the
+looser gap admits two wrong spans. The gaps are words like \emph{city} in the
+capital city of France, and the rule must be stated because a read-out with loose
+gaps was measured at 22/37 in an early prototype and was matching capital of
+Maharashtra for many countries.
 
 \begin{table}[!t]
 \centering
 \small
-\caption{Ablations of the query read-out on the 37 capital questions (exact
-answers out of 37). One parameter varies at a time from the default
-$\tau=0.5$, \code{gapmax} 5, \code{df\_max} 60\,000, function-word cut 100.}
+\caption{Ablations of the bag read-out on the 37 capital questions, exact /
+abstained / wrong. One parameter varies at a time from the defaults $\tau=0.5$,
+\code{gapmax} 3, \code{df\_max} 60\,000, function-word cut 100.}
 \label{tab:ablation}
 \footnotesize
-\begin{tabular}{@{}l l@{}}
+\begin{tabular}{@{}l c@{}}
 \toprule
-Parameter & Exact answers \\
+Parameter & Exact / abst. / wrong \\
 \midrule
-$\tau$ 0.3/0.5/0.7/0.9 & 37/37/35/35 \\
-\code{gapmax} $=0$ & 10 \\
-\code{gapmax} 1/2/3/5 & 29/29/36/37 \\
-\code{df\_max} 200 to 60\,000 & 37 in all five \\
-Function-word cut 0 to 300 & 37 in all four \\
+$\tau$ 0.3 / 0.5 / 0.7 / 0.9 & 35/2/0 in all four \\
+\code{gapmax} $=0$ & 15 / 22 / 0 \\
+\code{gapmax} 1 / 2 & 30 / 7 / 0 \\
+\code{gapmax} $=3$ (default) & 35 / 2 / 0 \\
+\code{gapmax} $=5$ & 33 / 2 / 2 \\
+\code{df\_max} 1\,000 to 60\,000 & 35/2/0 in all four \\
+Function-word cut 0 & 34 / 3 / 0 \\
+Function-word cut 50 / 100 & 35 / 2 / 0 \\
+Function-word cut 200 / 300 & 33 / 3 / 1 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{The query read-out}
 
-With the Wikipedia sentence model and the plain lead-paragraph corpus, the read-out
-answers 37 of 37 capital questions exactly, with no abstention, mean confidence
-0.977 (the share of the winning word in the tally), 51.7 page reads per question on
-average and 158 at worst, and 0.046\,s wall-clock per question on average. The
-longest case is the hardest: Afghanistan takes 158 page reads because the sentence
-that states the capital also contains the frame words often enough that the
-intersection is large and many sentences must be read before the match. Figure
-\ref{fig:reads} shows the two distributions of page reads, per predicted word and
-per question, on the same axis.
+With the Wikipedia sentence model and the plain lead-paragraph corpus, the shipped
+bag read-out answers 35 of 37 capital questions exactly, abstains on the other 2
+and never answers wrongly; 72.5 page reads per question on average and 192 at
+worst, 0.0151\,s wall-clock per question on average. The two abstentions are
+Denmark and Iran, both at a tally of two answers with a share of exactly 0.50 --- a
+tie, which the rule refuses to break. The longest case is Japan at 192 page reads.
+Figure~\ref{fig:reads} shows the two distributions of page reads, per predicted
+word and per question, on the same axis. Four fixed permutations of every question
+change no answer: 0 of 148 differ, the property Section~\ref{sec:query} argues from
+the bag.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig3_reads.pdf}
 \caption{Page reads, cold cache. Blue: the five-rung ladder per predicted word on
-WikiText-2 (400 sampled positions, mean 14.8). Red: the read-out per question on
-the Wikipedia model (37 questions, mean 51.7, maximum 158).}
+WikiText-2 (400 sampled positions, mean 14.8). Red: the bag read-out per question
+on the Wikipedia model (37 questions, mean 72.5, maximum 192).}
 \label{fig:reads}
 \end{figure}
 
 Controls separate reading from guessing. Four questions whose subject has no
-statement in the corpus --- ``capital of Atlantis'', ``capital of Zorgland'',
-``colour of France'', ``capital of the Moon'' --- all abstain, with zero matched
-sentences (they still pay 23 to 88 page reads to establish that). A fifth,
-``Who is the king of Norway?'', does not abstain: the frame ``who is the of
-norway'' is found in a sentence of the corpus about a king numbered ``viii'', and
-the read-out returns \emph{viii} with confidence 1.00. It is wrong, and the
-confidence should not be read as a probability of correctness: it is the share of
-the tally, and a tally of one has share one. Table~\ref{tab:qa} lists the counts.
-The disagreement between the two controls --- four abstentions and one confident
-error --- is the honest summary of what a read-out can know: it knows what its
-sentences say, not whether the sentence answers the question.
+statement in the corpus --- capital of Atlantis, capital of Zorgland, colour of
+France, capital of the Moon --- all abstain, with zero matched sentences (they
+still pay 27 to 86 page reads to establish that). A fifth, \emph{Who is the king of
+Norway?}, does not abstain: the frame is found in a sentence of the corpus about a
+king numbered VIII, and the read-out returns \emph{viii} with confidence 1.00 (235
+page reads). It is wrong, and the confidence should not be read as a probability of
+correctness: it is the share of the tally, and a tally of one has share one. The
+disagreement between the two controls --- four abstentions and one confident error
+--- is the honest summary of what a read-out can know: it knows what its sentences
+say, not whether the sentence answers the question. Table~\ref{tab:qa} lists the
+counts.
 
 \begin{table}[!t]
 \centering
 \small
-\caption{Read-out on the Wikipedia model, 37 capital questions and five controls.
-`Abst.' is abstained, `Reads' is page reads. All four controls with no statement
-in the corpus return no word; the Norway question returns a wrong word (``viii'')
-with confidence 1.00.}
+\caption{The bag read-out on the Wikipedia model, 37 capital questions and five
+controls. All four controls with no statement in the corpus return no word; the
+Norway question returns a wrong word (\emph{viii}) with confidence 1.00.}
 \label{tab:qa}
 \setlength{\tabcolsep}{2.5pt}
 \footnotesize
@@ -289,87 +470,142 @@ with confidence 1.00.}
 \toprule
 Set & Exact & Abst. & Reads \\
 \midrule
-Capital questions (37) & 37 & 0 & 51.7 mean \\
-\quad Atlantis & --- & yes & 44 \\
-\quad Zorgland & --- & yes & 23 \\
-\quad colour of France & --- & yes & 85 \\
-\quad capital of the Moon & --- & yes & 88 \\
-\quad king of Norway & wrong & no & 183 \\
+Capital questions (37) & 35 & 2 & 72.5 mean \\
+\quad Atlantis & --- & yes & 66 \\
+\quad Zorgland & --- & yes & 27 \\
+\quad colour of France & --- & yes & 86 \\
+\quad capital of the Moon & --- & yes & 84 \\
+\quad king of Norway & wrong & no & 235 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 A dictionary-bound detail is worth recording. A second model built from the same
-corpus with a $50\,000$-word vocabulary (149.9\,MB, written in 30.2\,s) scores 36
-of 37 with one abstention, Botswana: its capital Gaborone is the 50\,631st most
-frequent type of the corpus and so falls just outside the dictionary, the
-look-up returns 0, and the read-out abstains. Raising the vocabulary to
-$80\,000$ makes Gaborone a word and the score 37/37. The model cannot answer with
-a word it has no id for; abstention there is not caution but inability, and that
-is the right behaviour.
+corpus with a $50\,000$-word vocabulary (149.9\,MB, written in 30.2\,s) scored 36
+of 37 with one abstention, Botswana, in the earlier ordered read-out: its capital
+Gaborone is the 50\,631st most frequent type of the corpus and so falls just outside
+the dictionary, the look-up returns 0, and the read-out abstains. Raising the
+vocabulary to $80\,000$ makes Gaborone a word and the score 37/37. The model cannot
+answer with a word it has no id for; abstention there is not caution but inability,
+and that is the right behaviour.
+
+\subsection{Three relations never used to design the rule}
+\label{sec:relations}
+
+A read-out that has been tuned on capital questions might be a capital-question
+method with the names left out. To test that, three other relations were asked of
+the same 37 countries --- currency, official language and largest city --- with
+their gold answers written from the facts and never used while the rules were
+chosen. Table~\ref{tab:relations} gives the result. Currency: 3 exact, 33 abstained,
+1 wrong and 4 unknown of 37; the wrong answer is \emph{venezuelan} for the
+currency of Venezuela, and the four unknown are forint, metical, krone and krona
+--- the file holds the sentence but not the word, so the read-out abstains where
+the dictionary cannot write the answer. Official language: 3 exact, 32 abstained,
+1 wrong of 36 (Greece gives \emph{indo-european}, read from a sentence that says
+Indo-European is a language of Greece); \emph{Afghanistan} has no settled single
+answer and is excluded. Largest city: 9 exact, 24 abstained, 4 wrong --- Bosnia
+gives \emph{tuzla}, Cuba \emph{habana}, Denmark \emph{inhabitants} and Nepal
+\emph{pokhara}, against a gold of Sarajevo, Havana, Copenhagen and Kathmandu. The
+pattern is the same in all three: the rule is relation-free, but coverage is the
+corpus's phrasing, and a sentence that states a fact indirectly or not at all is
+not read. The abstentions are the method working; the four wrong answers in
+largest city are the method reading the wrong content word from a sentence that did
+state something.
+
+\begin{table}[!t]
+\centering
+\small
+\caption{The bag read-out on three relations it was not designed on: exact /
+abstained / wrong / unknown, of the questions with a settled one-word answer
+(gold in \code{eval/qa\_relations.json}). Mean page reads per question.}
+\label{tab:relations}
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+Relation & Exact & Abst. & Wrong & Unk. & Of & Reads \\
+\midrule
+Currency & 3 & 33 & 1 & 4 & 37 & 24.0 \\
+Language & 3 & 32 & 1 & 0 & 36 & 19.5 \\
+Largest city & 9 & 24 & 4 & 0 & 37 & 30.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Other phrasings}
 \label{sec:paraphrase}
 
 A read-out that answers only the question it was tested on would be a lookup table
 of 37 sentences. We asked the same 37 capitals in eight phrasings --- the one the
-corpus uses and seven it does not --- with the read-out unchanged and with a relaxed
-one (Table~\ref{tab:paraphrase}). The base read-out of Section~\ref{sec:query} tries
-each single token as the hole, in order, and the first hole that matches sentences
-decides. The relaxed read-out is the same procedure with one addition: after the
-single-token holes it tries a two-token hole at the start of the question, which is
-what an interrogative phrase like ``which city'' is. Nothing else changes --- the
-postings, the match, the slot rule and the threshold are the package's own, and no
-question template is added to the code.
+corpus uses and seven it does not --- and compare three read-outs in
+Table~\ref{tab:paraphrase}: the ordered base read-out of the earlier session, the
+same with a two-token phrase allowed as the hole, and the shipped bag read-out.
+The ordered read-out tries each single token as the hole in turn and the first hole
+that matches sentences decides; its relaxed variant additionally tries a two-token
+hole at the start of the question, which is what an interrogative phrase like
+\emph{which city} is. The bag read-out is the one described in
+Section~\ref{sec:query} and uses no question template.
 
-\begin{table}[!t]
+\begin{table*}[!t]
 \centering
 \small
-\caption{One relation in eight phrasings: exact/abstained/wrong out of 37, base
-read-out and relaxed phrase-hole read-out, Wikipedia model, plain corpus.}
+\caption{One relation in eight phrasings: exact / abstained / wrong out of 37,
+Wikipedia model, plain corpus. Ordered base and relaxed are the earlier read-out
+kept as \code{ask\_ordered}; bag is the shipped read-out of
+Section~\ref{sec:query}.}
 \label{tab:paraphrase}
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{4pt}
 \footnotesize
-\begin{tabular}{@{}p{3.15cm} c c@{}}
+\begin{tabular}{@{}p{4.1cm} c c c@{}}
 \toprule
-Phrasing & base & relaxed \\
+Phrasing & Ordered base & Ordered relaxed & Bag \\
 \midrule
-What is the capital of \{C\}? & 37/0/0 & 37/0/0 \\
-Which city is the capital of \{C\}? & 0/37/0 & 36/1/0 \\
-Name the capital of \{C\}. & 18/17/2 & 18/17/2 \\
-What is the capital city of \{C\}? & 27/9/1 & 30/6/1 \\
-What is \{C\}'s capital? & 0/36/1 & 3/33/1 \\
-Which city is \{C\}'s capital? & 0/37/0 & 0/36/1 \\
-\{C\}'s capital is what? & 1/36/0 & 1/36/0 \\
-The capital of \{C\} is? & 0/37/0 & 0/37/0 \\
+What is the capital of \{C\}? & 37/0/0 & 37/0/0 & 35/2/0 \\
+Which city is the capital of \{C\}? & 0/37/0 & 36/1/0 & 32/3/2 \\
+Name the capital of \{C\}. & 18/17/2 & 18/17/2 & 26/7/4 \\
+What is the capital city of \{C\}? & 27/9/1 & 30/6/1 & 26/11/0 \\
+What is \{C\}'s capital? & 0/36/1 & 3/33/1 & 26/7/4 \\
+Which city is \{C\}'s capital? & 0/37/0 & 0/36/1 & 32/1/4 \\
+\{C\}'s capital is what? & 1/36/0 & 1/36/0 & 26/7/4 \\
+The capital of \{C\} is? & 0/37/0 & 0/37/0 & 35/2/0 \\
+\midrule
+Total of 296 & 83/209/4 & 125/166/5 & 238/40/18 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-The relaxed read-out recovers the phrasing whose only difference is the interrogative
-phrase: ``Which city is the capital of France?'' answers 36 of 37 where the base
-read-out abstained on all 37, because the frame left after deleting ``which city''
-is ``is the capital of france'', which is the frame the corpus sentences contain.
-``Capital city'' rises from 27 to 30 and the possessive ``What is France's capital?''
-from 0 to 3. The possessive and the declarative forms stay out of reach, and the
-reason is not the sentences: ``france's'' is one token and most countries' possessives
-are not in the dictionary, and in ``The capital of France is?'' the hole is the
-question mark, which the tokeniser does not keep, so the read-out tries ``the'' as
-the hole and reads the word before ``the capital'', which is the article ``the''
-itself --- no content word, no answer. All four abstaining controls and the Norway
-control are unchanged under the relaxed read-out; the Norwegian king is still
-answered wrongly with share 1.00. Continuing past a hole that matches sentences but
-reads out no word was tried and rejected: it raises ``Which city'' to 37 of 37 but
-turns the 17 abstentions of ``Name the capital'' into 18 wrong answers, and creates
-13 wrong answers in the declarative form. The read-out abstains better than it
-guesses.
+The comparison is the honest one, and it does not flatter either read-out. The
+ordered base read-out answers 37 of 37 in the corpus's phrasing and then most other
+phrasings get abstentions (83 exact, 209 abstained, 4 wrong of 296); the relaxed
+ordered read-out recovers the phrasing whose only difference is the interrogative
+phrase --- \emph{Which city is the capital of France?} answers 36 of 37 where the
+base abstained on all 37, because the frame left after deleting \emph{which city}
+is the one the corpus sentences contain --- and reaches 125 exact, 166 abstained
+and 5 wrong. The bag read-out is flatter: 238 exact, 40 abstained and 18 wrong.
+It reads the declarative \emph{The capital of \{C\} is?} 35 of 37 where both ordered
+read-outs abstain on all 37, because its answer is taken from the far side of the
+copula rather than from a hole at a fixed position; and it reads the possessive
+forms 26 of 37 where the ordered base reads none. It pays for that with 18 wrong
+answers against the ordered base's 4 and the relaxed read-out's 5, and with two
+abstentions where the ordered read-out has none. The read-out that is order-free
+and relation-free, and that cannot be moved by permuting the question, is the one
+shipped; the one that scores 37 of 37 on the corpus's phrasing is kept as
+\code{ask\_ordered} and is not the one this paper calls the read-out.
+
+\paragraph{The earlier ordered read-out, for the record.} Its own numbers, so that
+the comparison can be checked: 37 of 37 capital questions exact, no abstention, mean
+confidence 0.977 (the share of the winning word in the tally), 51.7 page reads per
+question on average and 158 at worst, and 0.046\,s wall-clock per question on
+average. The longest case there was Afghanistan at 158 page reads. Under its
+relaxed phrase-hole variant, the abstaining controls and the Norway control were
+unchanged: the Norwegian king was already answered wrongly with share 1.00.
 
 \subsection{Where the read-out fails}
 
-The 37/37 is a statement about frames that occur in the corpus, and it is easy to
-misread it as question answering. It is not. A control run makes the limit
+The 35 of 37 is a statement about frames that occur in the corpus, and it is easy
+to misread it as question answering. It is not. A control run makes the limit
 visible: we built a corpus in which the capital facts are written as question lines
-(``what is the capital of france? paris''), trained the ladder decoder on it, and
+(\emph{what is the capital of france? paris}), trained the ladder decoder on it, and
 asked the same 37 questions together with 8 that were held out of that training
 text. The ladder answered 29 of 29 of the frames it had seen verbatim and 0 of the 8
 held-out ones: it produced a full stop for Cuba, Denmark, Ghana, Japan, Malta,
@@ -379,13 +615,14 @@ plain corpus and not a generator over a question-augmented one. It also explains
 the Norwegian king: the read-out generalises to a different sentence, not to a
 different question.
 
-The frame rule is the whole generalisation. A question whose tokens do not appear,
-in order, in a single sentence of the corpus will be answered from whichever
-sentence shares most of its frame, or not at all; the ``colour of France'' control abstains
-although ``colour'' and ``France'' occur together in three sentences of the corpus:
-none of the three contains the frame's tokens in order, so no sentence matches. An earlier attempt read the corpus in the other
-direction --- matching reversed context to predict the previous word --- and was
-abandoned; the recorded lineage of attempts with their scores is in
+The frame rule is the whole generalisation. A question whose words do not appear
+together in one sentence of the corpus will be answered from whichever sentence
+shares most of its frame, or not at all. The colour of France control abstains
+although colour and France occur together in three sentences of the corpus: none
+of the three holds the frame's words inside one punctuation-free span with at most
+three other words, so no sentence matches. An earlier attempt read the corpus in
+the other direction --- matching reversed context to predict the previous word ---
+and was abandoned; the recorded lineage of attempts with their scores is in
 Appendix~\ref{app:attempts}. We report them because a query method that works on
 37 countries is only believable if one says what it does on the 38th.
 
@@ -396,8 +633,8 @@ WikiText-2 validation positions used for that experiment (first 40\,000, vocabul
 $30\,000$), the add-0.2 smoothed bigram reaches 443.2; the Born read-out alone
 reaches 58\,080.1; mixing the two as $\lambda p_{\text{bigram}}+(1-\lambda)p_{\text{Born}}$
 reaches 820.9 at $\lambda=0.3$, 597.9 at 0.5, 492.8 at 0.7, 450.0 at 0.85 and 437.2 at
-0.95. The last is a 1.4\% gain over the bigram alone, which is the most that can
-be said for the geometry: as a small reranker correction. As a reranker over the
+0.95. The last is a 1.4\% gain over the bigram alone, which is the most that can be
+said for the geometry: as a small reranker correction. As a reranker over the
 top-40 bigram candidates on 30\,000 positions, however, adding the cosine to the
 log-count lowers top-1 accuracy at every weight: 0.1882 at $\beta=0$, 0.1809 at
 2, 0.1423 at 5, 0.0924 at 10, 0.0637 at 20 (the target is inside the bigram list

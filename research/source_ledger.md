@@ -1,4 +1,4 @@
-# Source ledger — A Hard Drive Is All You Need
+# Source ledger — A Hard Drive Is All You Need; a CPU Is All It Takes
 
 Survey date: **2026-12-24**.  Every external number or claim in the paper has a row
 here.  Status: `verified` = the identifier was fetched and read on the date shown;

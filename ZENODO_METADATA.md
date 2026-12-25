@@ -1,7 +1,7 @@
 # Zenodo metadata
 
 **Title**  
-A Hard Drive Is All You Need: A Word-Level Language Model Built from a Dictionary, Its Associations, and a B-Tree
+A Hard Drive Is All You Need; a CPU Is All It Takes: A Word-Level Language Model Built from a Dictionary, Its Associations, and a B-Tree in 16 Seconds on Two CPU Cores
 
 **Author**  
 Gerald Enrique Nelson Mc Kenzie

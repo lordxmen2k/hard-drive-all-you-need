@@ -1,0 +1,100 @@
+{
+ "tau": {
+  "0.3": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "0.5": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "0.7": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "0.9": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  }
+ },
+ "gapmax": {
+  "0": {
+   "exact": 15,
+   "abstain": 22,
+   "wrong": 0
+  },
+  "1": {
+   "exact": 30,
+   "abstain": 7,
+   "wrong": 0
+  },
+  "2": {
+   "exact": 30,
+   "abstain": 7,
+   "wrong": 0
+  },
+  "3": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "5": {
+   "exact": 33,
+   "abstain": 2,
+   "wrong": 2
+  }
+ },
+ "df_max": {
+  "1000": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "5000": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "20000": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "60000": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  }
+ },
+ "func_cut": {
+  "0": {
+   "exact": 34,
+   "abstain": 3,
+   "wrong": 0
+  },
+  "50": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "100": {
+   "exact": 35,
+   "abstain": 2,
+   "wrong": 0
+  },
+  "200": {
+   "exact": 33,
+   "abstain": 3,
+   "wrong": 1
+  },
+  "300": {
+   "exact": 33,
+   "abstain": 3,
+   "wrong": 1
+  }
+ }
+}

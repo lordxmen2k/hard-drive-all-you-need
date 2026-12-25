@@ -52,6 +52,16 @@ first quarter of 2027 while bit supply grew 25--30\%~\cite{trendforce}, after a
 inventories ran low~\cite{edb}. A file's cost, unlike a residency requirement's,
 is a number that moves with that market.
 
+\paragraph{Where the ladder stands.} On WikiText-2 the published modified
+Kneser--Ney 5-gram scores 248.7 validation at the corpus's native vocabulary,
+against 68.6 for an AWD-LSTM in the same table~\cite{chiu20}. We did not invent a
+better count model and do not claim one: our own ladder at the native
+$33\,000$-word vocabulary scores 248.8 (Section~\ref{sec:vocab}), and the lower
+numbers this paper reports at smaller vocabularies are a statement about the
+output space, not about the estimator. A word-level n-gram model of this kind is a
+baseline; what this paper adds is the file that holds it, the page count that
+queries it, and the read-out that reads it.
+
 \paragraph{The gap this paper fills.} N-gram systems read from an index but
 report perplexity, not pages read; storage offload papers report latency and
 energy but keep the model a network whose mechanism is arithmetic; and the

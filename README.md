@@ -1,6 +1,6 @@
-# A Hard Drive Is All You Need
+# A Hard Drive Is All You Need; a CPU Is All It Takes
 
-**A Word-Level Language Model Built from a Dictionary, Its Associations, and a B-Tree**
+**A Word-Level Language Model Built from a Dictionary, Its Associations, and a B-Tree in 16 Seconds on Two CPU Cores**
 
 Gerald Enrique Nelson Mc Kenzie · Tico Internet LLC · 2026 · Apache License 2.0 ·
 DOI [10.5281/zenodo.25613414](https://doi.org/10.5281/zenodo.25613414)
@@ -29,9 +29,17 @@ answers questions and predicts words by reading pages.
   weights by projected gradient descent on its cross-entropy, prints the loss at every step and
   writes the weights into the header; `ladder()` returns the mixture when they are there
   (194.8 to 193.4 on WikiText-2 validation with the weights cross-fitted over ten folds);
-- the **query decode** is a frame read-out: one token of the question is the hole, the rest
-  is a frame matched against the model's own sentences, and the word in the hole is read from
-  the sentence flank.  No question templates are in the code: the training file is plain text.
+- the **query decode** is a bag read-out: the question is a bag of words, one word (or a
+  pair of function words, or nothing) is the hole, the rest is a frame matched as the tightest
+  span of one sentence of the model's own, and the answer is the content word the sentence
+  places beside it (or on the far side of its copula).  The only word list is the five
+  copulas; no question template is in the code and the training file is plain text;
+  permuting a question's words cannot change its answer;
+- the **reader** is a decoder property, not the file: `lexicon/reader.py` keeps a causal
+  n-gram memory of the stream just read (up to 8 words, one absolute discount, bottom rung the
+  file's own ladder) plus a recency window, mixed at `--lam` and `--mu`, nothing written to
+  the file.  At the 8 000-word vocabulary it takes validation from 110.75 to 83.24; at
+  20 000 words from 193.44 to 131.80.
 
 ## Quick start
 
@@ -80,7 +88,14 @@ sh build/build.sh          # or: make paper
 | eight phrasings, exact/abstained/wrong of 37 | base 37/0/0, 0/37/0, 18/17/2, 27/9/1, 0/36/1, 0/37/0, 1/36/0, 0/37/0; relaxed phrase-hole 37/0/0, 36/1/0, 18/17/2, 30/6/1, 3/33/1, 0/36/1, 1/36/0, 0/37/0 | `eval/qa_paraphrase_results.json`, `eval/qa_paraphrase_span_results.json` |
 | raw bigram model | 11.0 MB, 6.6 s, 2.4 reads/word | `eval/wt2_bigram_results.json` |
 | Simple Wikipedia model | 184.7 MB, 1 119 239 sentences, 13 742 136 tokens, 80 000 words, built in 31.5 s | `eval/wiki_build.log` |
-| 37 capital questions, plain corpus, no question lines | **37/37 exact**, mean confidence 0.977, mean 51.7 page reads, max 158, mean 0.046 s | `eval/qa_results.json` |
+| 37 capital questions, plain corpus, no question lines | **bag read-out: 35/37 exact, 2 abstain, 0 wrong**, mean 72.5 page reads, max 192, mean 0.0151 s; 0 of 148 permutations differ | `eval/qa_bag.json` |
+| ordered read-out (kept as `ask_ordered`) | **37/37 exact**, mean confidence 0.977, mean 51.7 page reads, max 158, mean 0.046 s | `eval/qa_results.json` |
+| eight phrasings, bag read-out | 238 exact / 40 abstained / 18 wrong of 296 | `eval/qa_bag.json` |
+| three relations not used to design the rule | currency 3/33/1/4 of 37, language 3/32/1 of 36, largest city 9/24/4 of 37 | `eval/qa_bag.json` |
+| vocabulary curve, 1k to 33k words | base ppl 23.7, 38.0, 66.5, 110.7, 145.7, 194.8, 248.8; unknown 33.17% to 5.50%; the 33k row matches published modified Kneser–Ney 5-gram 248.7 | `eval/vocab_sweep.json` |
+| decoder's reader, nothing written to the file | 8k: dev 108.27 → 82.61, valid 110.75 → **83.24** (paged run 213 879 tokens, 297.1 s, 634.4 MB); 20k: dev 199.22 → 137.50, valid 193.44 → 131.80 | `eval/reader_fit.json`, `eval/reader_fit_v8000.json`, `eval/reader_v8000_paged.log` |
+| corpus lever, V=20 000 | 1.0M / 2.05M / 4.0M tokens → 232.3 / 194.8 / 167.0 (ppl ∝ N^-0.24); base 100 needs ~34M tokens, or ~7M with the reader | `eval/wt103_1m_eval.log`, `eval/wt103_4m_eval.log` |
+| coverage levers tried and rejected | soft function words 238/40/18 → 136/116/44; soft preposition reads 47.5 → 5 829.7 per query; two-word slot buys no coverage | `eval/_soft.json`, `eval/_prep.json`, `eval/_ph.json` |
 | controls with no statement in the corpus | 4/4 abstain; a fifth ("king of Norway") answers "viii" with confidence 1.00 — wrong | `eval/qa_results.json` |
 | 50k-vocabulary model of the same corpus | 36/37, Botswana abstains (Gaborone is type rank 50 631) | `eval/wiki50k_qa.log` |
 | question-augmented ladder control | 29/29 frames seen in training, 0/8 held out | `eval/qa_augmented.log` |
@@ -101,6 +116,14 @@ The energy counter-case against
 storage offload (Kyung et al., arXiv:2508.06978) stands against the title's wager and is
 stated in the paper.
 
+The number below 100 is new and comes with its own honesty: it is an 8 000-word output
+vocabulary (13.40% of validation tokens unknown, base ladder 110.7) plus the decoder's
+reader (110.75 → 83.24, 634.4 MB of RAM, nothing written to the file).  The ladder itself
+is a faithful modified Kneser–Ney 5-gram: at 33 000 words it scores 248.8 against the
+published 248.7.  Three levers on the read-out's coverage were tried and rejected: soft
+function words (eight phrasings 238 exact → 136), a soft preposition (mean page reads per
+query 47.5 → 5 829.7), and a two-word answer slot (no coverage gained).
+
 ## Layout
 
 ```
@@ -108,7 +131,7 @@ paper/        LaTeX source, two columns (main.tex, sec1..sec7, refs.tex, appendi
 output/       hard-drive-all-you-need.pdf
 build/        build.sh, check_manuscript.py (gates the numbers against eval/), verify.py
 lexicon/      bond.py, text.py, store.py (pager, B-tree, cells), model.py (build, ladder, ask),
-              train.py, ask.py
+              reader.py (the decoder's reader), query.py (the bag read-out), train.py, ask.py
 tools/        eval_wt2.py, eval_qa.py, eval_btree.py, make_figures.py, parse_simplewiki.py, make_qa_corpus.py
 tests/        pytest: assertions and refusals
 prototype/    the experiments behind the negative results (geometry, reranking, smoothing, came

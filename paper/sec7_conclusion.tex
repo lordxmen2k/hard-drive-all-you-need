@@ -10,50 +10,83 @@ table. It is written by a single pass over plain text, in 16.4\,s on two cores f
 part we would ask a reader to keep: 194.8 word-level perplexity on WikiText-2 at
 $V=20\,000$, against 237.5 for a raw bigram over the same stream; 14.8 page reads
 per predicted word on a cold 256-page cache; 115.7\,MB, 56.4 bytes per training
-token, about 0.4 cents at the hard-drive price of 24 December 2026; and a read-out
-that answers 37 of 37 capital questions from the plain corpus, with no question
-lines in the training text and no template in the code, at 51.7 page reads and
-0.046\,s per question. The one fitted parameter set, five mixing weights over the
-rungs, is the only part of the file a gradient touched: cross-fitted on held-out
-tenths of the corpus, it moves the same benchmark from 194.8 to 193.4.
+token, about 0.4 cents at the hard-drive price of 24 December 2026; and 193.4 with
+the one fitted parameter set, five mixing weights over the rungs. On the query
+path, the shipped bag read-out answers 35 of 37 capital questions exactly, abstains
+on 2 and never answers wrongly, at 72.5 page reads and 0.0151\,s per question,
+with no question lines in the plain training text and no template in the code; four
+permutations of every question change no answer (0 of 148), the eight phrasings
+score 238 exact, 40 abstained and 18 wrong of 296, and the three relations the rule
+was not designed on give 3, 3 and 9 exact of 37.
+
+The number below 100 is new since the first draft of this paper and it comes with
+its own arithmetic. The ladder is a faithful modified Kneser--Ney 5-gram: at the
+WikiText-2 native vocabulary of 33\,000 words it scores 248.8 against the published
+248.7. The 194.8 at $20\,000$ words, the 110.7 at $8\,000$ words and the 83.24 that
+the $8\,000$-word file reaches with the decoder's reader are the same estimator
+seen through three different output spaces and one online state. At $8\,000$ words,
+13.40\% of the validation stream is answered with the unknown token; the reader,
+which keeps a causal n-gram memory of the stream just decoded and 634.4\,MB of RAM
+at those settings, takes the file from 110.75 to 83.24 while writing nothing to it.
+At $20\,000$ words the same reader gives 193.44 $\rightarrow$ 131.80. The corpus
+lever is the other honest route: 1.0, 2.05 and 4.0 million tokens give 232.3,
+194.8 and 167.0, a perplexity against counted tokens of about $N^{-0.24}$; a base
+100 at $V=20\,000$ would need about 34 million tokens, or about 7 million with the
+reader, and the builder's 4.0-million-token build already needs about 4\,GB of RAM.
+Below 100 is therefore a true statement about a file and a decoder, and it is not a
+claim that the estimator was improved.
 
 The same evidence bounds the claim. The perplexity is the quality of a good
-smoothed n-gram model, not of a neural one. The read-out knows only what its
-sentences say: a question whose frame is not in the corpus gets a wrong answer with
-confidence 1.00 (the Norwegian king, \emph{viii}), and a ladder trained on a
-question-augmented corpus answers 0 of 8 held-out questions of a family it saw
-verbatim. The Hilbert-space reading of the same counts is two orders of magnitude
-worse than the table as a decoder and not even a useful reranker. The page counts
-are a data-structure cost, not a device latency: we did not measure a disk, and at
-three-millisecond seeks the 51.7 page reads of a question would be 155\,ms. And the
+smoothed n-gram model, not of a neural one, and the paper makes no claim of state
+of the art. The read-out knows only what its sentences say: a question whose frame
+is not in the corpus gets a wrong answer with confidence 1.00 (the Norwegian king,
+\emph{viii}, 235 page reads), a ladder trained on a question-augmented corpus
+answers 0 of 8 held-out questions of a family it saw verbatim, and on the three
+other relations it abstains on most of the 37 countries (currency 3 exact of 37,
+language 3 of 36) and reads four wrong content words for largest city. Three levers
+that might have widened the coverage were measured and rejected: soft function
+words took 238 exact to 136 and made 44 wrong, a soft preposition took mean page
+reads from 47.5 to 5\,829.7, and a two-word slot bought no coverage. The
+Hilbert-space reading of the same counts is two orders of magnitude worse than the
+table as a decoder and not even a useful reranker. The page counts are a
+data-structure cost, not a device latency: we did not measure a disk, and at
+three-millisecond seeks the 72.5 page reads of a question would be 218\,ms. And the
 energy counter-case in the literature is not answered by our numbers: a model whose
 only copy is a drive moves bytes a resident model does not move, and by the method
 of Kyung et al.\ our ladder's 14.8 pages per word cost about 2.4\,\textmu J of
 flash read energy per word, a derivation that is the most favourable reading of our
 side and still not a victory over residency. What survives all of this is the
 narrow claim: the whole storage and query path of a language model can be one
-file, its cost can be counted in pages, and a generic read-out on plain text needs
-nothing but a dictionary, its associations and one B-tree.
+file, its cost can be counted in pages, a generic order-free read-out on plain text
+needs nothing but a dictionary, its associations and one B-tree, and the whole of
+training and inference fits on two CPU cores.
 
 What would change our mind? A device-level benchmark: run the same 37 questions
 with the page cache disabled and an actual drive, and the page counts either
 translate into a latency the setting can bear or they do not. A question family on
 which the read-out holds out: questions about statements in the corpus, written by
 someone else, with no frame overlap with the training sentences, would test whether
-the frame rule is a method or a coincidence of 37 capital sentences. A cheaper
-flash, or a cheaper disk; the price of 24 December 2026 is one date's price, and
-the 2027 supply forecast has NAND prices falling. And a larger ladder measured on
-the paged path rather than the bulk load: order 6, 7, a larger cap, a cache sweep,
-all of which we leave because the file already carries the answer to how many reads
-they would cost --- the B-tree depth of Eq.~\eqref{eq:depth} and the cell chain of the
+the frame rule is a method or a coincidence of 37 capital sentences. A larger
+corpus on the shipped builder, or a reader that reaches the same number with less
+RAM than 634.4\,MB. A measured CPU neural baseline in the same units --- pages
+against arithmetic --- rather than our comparison of mechanisms. A cheaper flash,
+or a cheaper disk; the price of 24 December 2026 is one date's price, and the 2027
+supply forecast has NAND prices falling. And a larger ladder measured on the paged
+path rather than the bulk load: order 6, 7, a larger cap, a cache sweep, all of
+which we leave because the file already carries the answer to how many reads they
+would cost --- the B-tree depth of Eq.~\eqref{eq:depth} and the cell chain of the
 rung. We would also like to be wrong about the Norwegian king: a read-out that
 abstains on a frame it cannot evidence would be a better model than one that
 answers it with confidence 1.00.
 
-The title is a pun on a paper about attention, and we have tried to let the pun
-do only the work it can: the drive is where this model lives, and a drive is all
-this model needs. It is not all a language model needs. On the evidence of this
-paper, a model that is a file is worth having where a GPU is not, at a quality that
-is honestly that of a smoothed n-gram table, with a cost that is honestly a page
-count and a price that is honestly a price. That is the wager. The negatives above
-are its limits, and we would rather publish them with it than after it.
+The title has two clauses, and we have tried to let each do only the work it can.
+The first is a pun on a paper about attention: the drive is where this model lives,
+and a drive is all this model needs. The second is about where the arithmetic
+happens: one pass over plain text on two CPU cores writes the file in 16.4\,s, with
+no GPU and no deep-learning framework, and every later query is index lookups and
+tallies on the same two cores. Neither is a claim about quality --- a language model
+needs far more than a drive, and on the evidence of this paper this one is honestly
+of the quality of a smoothed n-gram table. It is worth having where a GPU is not,
+at a cost that is honestly a page count, a memory the reader has to be honest about,
+and a price that is honestly a price. That is the wager; the negatives above are
+its limits, and we would rather publish them with it than after it.

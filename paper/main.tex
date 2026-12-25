@@ -1,4 +1,4 @@
-% A Hard Drive Is All You Need
+% A Hard Drive Is All You Need; a CPU Is All It Takes
 % Two-column manuscript.  Build: sh build/build.sh
 \documentclass[10pt,twocolumn,letterpaper]{article}
 
@@ -39,10 +39,12 @@
 
 \twocolumn[{
 \begin{center}
-{\LARGE\bfseries A Hard Drive Is All You Need:\\[2pt]
-A Word-Level Language Model Built from\\[2pt]
-a Dictionary, Its Associations, and a B-Tree\par}
-\vspace{1.1em}
+{\LARGE\bfseries A Hard Drive Is All You Need;\\[2pt]
+a CPU Is All It Takes\par}
+\vspace{0.8em}
+{\large A Word-Level Language Model Built from a Dictionary,\\[2pt]
+Its Associations, and a B-Tree in 16 Seconds on Two CPU Cores\par}
+\vspace{1.0em}
 {\large Gerald Enrique Nelson Mc Kenzie}\\[3pt]
 {\normalsize Tico Internet LLC}\\[3pt]
 {\small 2026 \quad\quad DOI: 10.5281/zenodo.25613414 \quad\quad Apache License 2.0}\\[1pt]
@@ -51,40 +53,57 @@ a Dictionary, Its Associations, and a B-Tree\par}
 \vspace{0.7em}
 \begin{center}
 \begin{minipage}{4.55in}
-\small
+\footnotesize
 \noindent\textbf{Abstract}\\[2pt]
 The dominant language models hold their knowledge in parameters that have to be
 resident and in arithmetic that has to be run. We describe a word-level language
 model that is a file. A corpus is streamed once in a single pass; one file is
-written; the file is queried by reading 4\,KiB pages. The model is a dictionary
-held as a compact trie on pages, a \emph{bond} --- a 64-bit rolling address of a
-context of $k$ words, writable and readable without a model --- with a capped
-list of the words that follow it, a posting list from each word to the sentences
-that contain it, and one B-tree that indexes all of it. Words are decoded by a
-modified Kneser--Ney ladder over the rungs of the bond table; a question is
-answered by fitting its remaining tokens as a frame onto the model's own
-sentences and reading out the word in the hole. Trained on WikiText-2 in 16.4\,s
-on two CPU cores, the model file is 115.7\,MB and reaches 194.8 word-level
-perplexity at a 20\,000-word vocabulary (a raw bigram over the same data: 237.5),
-or 193.4 with the one parameter set it learns: five mixing weights over the rungs of
-the ladder, fitted by gradient descent on the cross-entropy of a held-out tenth of
-the corpus; the ladder costs 14.8 page reads per predicted word on a cold cache, and
-a four-kilobyte word cache in the decoder takes the same validation set to 158.3
-with the file unchanged. A 184.7\,MB
-model of Simple Wikipedia answers 37 of 37 capital questions from the plain
-corpus, with no question lines in the training text and no template in the code,
-in 0.046\,s and 51.7 page reads per question; asked in eight phrasings of the same
-question, a relaxed read-out that also allows a two-token phrase as the hole holds
-37 of 37 in the corpus's phrasing and reaches 36 of 37 when only the interrogative
-phrase changes. We also report what fails: a
-question outside the corpus's frame family is answered wrongly with confidence
-1.00; the ladder alone answers no held-out question of a family seen verbatim in
-its training text (0/8); and a Hilbert-space reading of the same counts is the
-table's low-rank shadow, not a decoder (58\,080 perplexity Born-only, 348.2 for a
-trained rank-64 geometry, against 194.8 for the table). The title is a wager
-about price and simplicity, not a claim of quality: at the storage prices of
-24 December 2026 the WikiText-2 model costs 0.4 cents on a hard drive. We state
-the energy counter-case against that wager and leave it standing.
+written; the file is queried by reading 4\,KiB pages: a dictionary held as a
+compact trie on pages, a \emph{bond} (a 64-bit rolling address of a context of $k$
+words) with a capped list of the words that follow it, a posting list from each
+word to the sentences that contain it, and one B-tree that indexes all of it. Words
+are decoded by a modified Kneser--Ney ladder over the rungs of the bond table; a
+question is answered by treating its words as a bag, matching the most specific
+frame the corpus's sentences can confirm, and reading out the word the sentence
+places next to it. Trained on WikiText-2 in 16.4\,s on two CPU cores, the model
+file is 115.7\,MB and reaches 194.8 word-level perplexity at a 20\,000-word
+vocabulary (a raw bigram over the same data: 237.5), or 193.4 with the one
+parameter set it learns: five mixing weights over the rungs, fitted by gradient
+descent on the cross-entropy of a held-out tenth; the ladder costs 14.8 page reads
+per predicted word on a cold cache.
+
+Perplexity below 100 is reached by two changes that say what they are. An
+8\,000-word output vocabulary leaves 13.40\% of validation tokens unknown and gives
+a base ladder of 110.7 at 108.0\,MB; a decoder's \emph{reader} --- a causal n-gram
+memory of the stream just read, contexts up to eight words, mixed with the file's
+ladder and a 250-word recency window, nothing written to the file --- takes that
+file to 83.24 on validation (110.75 $\rightarrow$ 83.24; at 20\,000 words, 193.44
+$\rightarrow$ 131.80). The reader keeps 634.4\,MB of state in RAM, so it is an
+online measure of a decoder, not a property of the file. At the 33\,000-word
+vocabulary the ladder scores 248.8, matching the published modified Kneser--Ney
+5-gram at 248.7~\cite{chiu20}: the fall to 194.8 is 2.1\% more tokens lumped into a
+cheap unknown token (2.8 nats), not a sharper estimator. On the corpus lever, 1.0,
+2.05 and 4.0 million tokens give 232.3, 194.8 and 167.0 (perplexity $\propto
+N^{-0.24}$), so a base 100 at $V=20\,000$ would need about 34 million tokens, or
+about 7 million with the reader.
+
+A 184.7\,MB model of Simple Wikipedia answers 35 of 37 capital questions exactly,
+abstains on the other 2 and never answers wrongly, from the plain corpus, with no
+question lines in the training text and no question template in the code, in
+0.0151\,s and 72.5 page reads per question (at most 192); four permutations of every
+question change no answer (0 of 148), the same 37 in eight phrasings score 238
+exact, 40 abstained and 18 wrong of 296, and three relations never used to design
+the rule give 3, 3 and 9 exact of 37. We report what fails: a question outside the
+corpus's frame family is answered wrongly with confidence 1.00 (king of Norway
+$\rightarrow$ \emph{viii}); the ladder answers 0 of 8 held-out questions of a family
+seen verbatim in its training text; soft function words take 238 exact to 136, a
+soft preposition takes page reads from 47.5 to 5\,829.7, and a two-word slot buys no
+coverage; the Hilbert-space reading of the same counts is the table's low-rank
+shadow (58\,080 perplexity Born-only, 348.2 trained rank-64, against 194.8). The
+title is two wagers about price and simplicity, not a claim of quality: the drive
+holds every table, the CPU does every arithmetic, and at the hard-drive price of
+24 December 2026 the WikiText-2 model costs 0.4 cents. We state the energy
+counter-case against the wager and leave it standing.
 \end{minipage}
 \end{center}
 \vspace{0.9em}

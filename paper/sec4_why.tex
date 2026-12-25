@@ -78,7 +78,7 @@ Disk n-gram~\cite{kenlm} & index and page cache; order-table probes \\
 \midrule
 Lexicon raw bigram & 256 pages; 2.4 reads/word \\
 Lexicon ladder, $K=5$ & 256 pages; 14.8 reads/word \\
-Lexicon read-out & 256 pages; 51.7 reads/question \\
+Lexicon read-out & 256 pages; 72.5 reads/question \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -87,8 +87,8 @@ In the ladder, the file is read through the cache; on a cold pager the first wor
 costs the reads that fill it and later words reuse pages. The 14.8 mean and 40
 maximum of Table~\ref{tab:wt2} were measured with the cache emptied before every
 position, so they are the cold end of the range. The question path is warmer in a
-sentence-mode model --- 51.7 mean reads per question over 37 questions, maximum
-158 --- because a question intersects several posting lists and reads each matched
+sentence-mode model --- 72.5 mean reads per question over 37 questions, maximum
+192 --- because a question intersects several posting lists and reads each matched
 sentence's tokens; that is the reading of evidence, and it is bounded by
 \code{df\_max} and by the sentence store, not by the corpus size.
 
@@ -137,10 +137,10 @@ drive of the 115.7\,MB WikiText-2 model (\$0.004) and the 184.7\,MB Wikipedia mo
 
 Three qualifications keep this from being a victory lap. First, a disk is slow at
 random reads in a way a page count does not show: this sandbox's measurements
-report the pager's cost, not a seek time, and the 0.046\,s per question of
+report the pager's cost, not a seek time, and the 0.0151\,s per question of
 Section~\ref{sec:results} is wall-clock on a network-backed volume with an
-operating-system cache, not a device latency. A page count of 51.7 per question at
-three-millisecond seeks would be 155\,ms, which is not fast; at flash latencies it
+operating-system cache, not a device latency. A page count of 72.5 per question at
+three-millisecond seeks would be 218\,ms, which is not fast; at flash latencies it
 would be milliseconds. The number that transfers between devices is the page
 count, and we report only that as a property of the model. Second, the price
 advantage of the disk is a price, and prices moved in 2026: NAND contract prices
@@ -161,7 +161,7 @@ the \emph{bytes moved}, and a model whose only copy is on a drive must move byte
 would otherwise not move. We can put a number on our own case with their method and
 the NAND read-energy figure of KVNAND's table, 4.9\,pJ per bit~\cite{kvnand}:
 14.8 pages of 4\,KiB per predicted word is 485\,kbit, which at 4.9\,pJ/bit is
-about 2.4\,\textmu J per word, or about 8\,\textmu J per question at 51.7 pages,
+about 2.4\,\textmu J per word, or about 12\,\textmu J per question at 72.5 pages,
 if every read went to flash and none was served by a cache. That is a derivation,
 not a measurement, and it is the most favourable reading of our own side; a
 resident model pays no drive read at all. What we can say is that the Lexicon's

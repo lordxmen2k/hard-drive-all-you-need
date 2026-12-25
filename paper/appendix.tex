@@ -13,7 +13,7 @@ listing fits the page width without changing a single fetch.
 
 \begin{table*}[!t]
 \centering
-{\footnotesize
+{\scriptsize
 \begin{verbatim}
 # ---- fetch the corpora (once)
 mkdir -p data
@@ -64,6 +64,13 @@ python3 -m lexicon.ask --model data/wiki.lex \
 python3 tools/eval_wt2.py data/wt2.lex
 python3 tools/eval_wt2.py data/wt2_bigram.lex
 python3 tools/eval_qa.py
+python3 tools/eval_qa_bag.py data/wiki.lex
+python3 tools/eval_qa_bag_ablation.py
+python3 prototype/vocab_sweep.py 1000,2000,4000,8000,12000,20000,33000
+python3 tools/eval_reader.py data/wt2_v8000.lex data/wt2_valid.txt \
+  --orders 8 --discount 0.90 --lam 0.45 --mu 0.10 --window 250
+python3 tools/eval_ppl.py data/wt103_1m.lex data/wt2_valid.txt --stride 4
+python3 tools/eval_ppl.py data/wt103_4m.lex data/wt2_valid.txt --stride 4
 python3 tools/eval_btree.py
 python3 tools/eval_cache.py data/wt2_fit.lex data/wt2_dev10.txt \
   data/wt2.lex data/wt2_valid.txt
@@ -176,12 +183,12 @@ quoted from memory.
 
 \begin{table*}[!t]
 \centering
-\small
+\footnotesize
 \caption{The measurement ledger. $\text{recorded}$ rows were run in a prototype and
-logged; all rows date from 24 December 2026.}
+logged; all rows date from 24--25 December 2026.}
 \label{tab:ledger}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}l p{7.2cm} p{4.3cm}@{}}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{7.2cm} >{\raggedright\arraybackslash}p{4.3cm}@{}}
 \toprule
 ID & Result & File \\
 \midrule
@@ -215,6 +222,20 @@ E12 & question-augmented ladder control: 29/29 frames seen, 0/8 held out &
 \code{eval/qa\_augmented.log} \\
 E13 & $V=50$k model (149.9\,MB, build 30.2\,s): 36/37, Botswana abstains; Gaborone
 is type rank 50\,631 of the corpus & \code{eval/wiki50k\_qa.log}, \code{eval/wiki50k\_build.log} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\caption{The measurement ledger, continued.}
+\label{tab:ledger2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{7.2cm} >{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+ID & Result & File \\
+\midrule
 E14 & ruled head-word association table: 20\,971\,390 rows, 9\,630\,521 keys,
 19\,076\,233 cells, 17/37 capitals, abstains on Zorgland; worse than the read-out & \code{eval/\_assoc\_heads.log} \\
 E15 & loss of Eq.~\eqref{eq:loss}: dev 201.21 $\rightarrow$ 199.22, valid 201.3
@@ -231,6 +252,42 @@ E19 & discount scales: 136.64 unconstrained is invalid ($D_1s=1.71$); constraine
 E20 & eight phrasings (Table~\ref{tab:paraphrase}); the variant that continues past
 an empty tally (name 18 wrong, bare 13 wrong) rejected &
 \code{eval/qa\_paraphrase*.json} \\
+E21 & the shipped read-out is a bag (lexicon/query.py): 37 capitals 35 exact / 2
+abstain / 0 wrong, 72.5 page reads, 192 max, 0.0151\,s; four permutations of every
+question, 0 of 148 differ; eight phrasings 238/40/18 of 296; the earlier ordered
+read-out kept as \code{ask\_ordered} & \code{eval/qa\_bag.json},
+\code{eval/qa\_bag\_eval.log} \\
+E22 & three relations not used to design the rule: currency 3/33/1/4 of 37,
+language 3/32/1/0 of 36, largest city 9/24/4/0 of 37; controls 4 of 5 abstain,
+Norway $\rightarrow$ \emph{viii} from \emph{haakon viii} & \code{eval/qa\_relations.json},
+\code{eval/qa\_bag.json} \\
+E23 & perplexity against the output vocabulary, same $2\,051\,910$ tokens, $K=5$, all
+$213\,880$ validation positions: $V=1$k 23.7 (33.17\% unknown, known 65.4, cache
+22.3); 2k 38.0 (26.53\%, 87.2, 35.3); 4k 66.5 (19.37\%, 122.8, 59.6); 8k 110.7
+(13.40\%, 167.1, 95.5); 12k 145.7 (10.47\%, 198.5, 121.7); 20k 194.8 (7.63\%,
+239.6, 157.4); 33k 248.8 (5.50\%, 282.5, 192.6), files 71.3--119.0\,MB. The 33k row
+matches published modified Kneser--Ney 5-gram 248.7 (Chiu \& Rush, EMNLP 2020,
+Table~1) & \code{eval/vocab\_sweep.json}, \code{prototype/vocab\_sweep.py} \\
+E24 & the decoder's reader (lexicon/reader.py), causal n-gram memory up to 8 words
+mixed with the file's ladder and a window $L$: 8k model dev 108.27 $\rightarrow$
+82.61, valid 110.75 $\rightarrow$ 83.24 (orders 8, discount 0.90, $\lambda$ 0.45,
+$\mu$ 0.10, $L=250$), paged run 213\,879 tokens, 297.1\,s, 634.4\,MB; 20k model dev
+199.22 $\rightarrow$ 137.50, valid 193.44 $\rightarrow$ 131.80 (orders 8, discount
+0.75, $\lambda$ 0.40, $\mu$ 0.15, $L=1000$) &
+\code{eval/reader\_fit.json}, \code{eval/reader\_fit\_v8000.json},
+\code{eval/reader\_v8000\_paged.log} \\
+E25 & corpus lever at $V=20\,000$, $K=5$: 1.0M / 2.05M / 4.0M tokens of WT103 train
+give 232.3 / 194.8 / 167.0 (ppl $\propto N^{-0.24}$), files 59.7 / 115.7 / 215.1\,MB;
+build peak 2.1\,GB at 2.05M, 4.0M needs $\sim$4\,GB; extrapolated base 100 at
+$V=20\,000$ at $\sim$34M tokens, or $\sim$7M with the reader &
+\code{eval/wt103\_1m\_eval.log}, \code{eval/wt103\_4m\_eval.log} \\
+E26 & three coverage levers rejected (options in lexicon/query.py, off by default):
+soft function words 238/40/18 $\rightarrow$ 136/116/44 and largest city 9/24/4
+$\rightarrow$ 0/23/14; a soft preposition currency 3 $\rightarrow$ 7 exact but largest
+city 9 $\rightarrow$ 5, wrong 4 $\rightarrow$ 8, mean page reads 47.5
+$\rightarrow$ 5\,829.7; a two-word slot moves three answers to partial names and
+buys no coverage & \code{eval/\_soft.json}, \code{eval/\_prep.json},
+\code{eval/\_ph.json} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -278,7 +335,8 @@ Question-augmented corpus, ladder & 29/29, 0/8 held out \\
 Ruled head-word association table & 17/37 \\
 Echo (reverse) reading & not evaluated; crash \\
 \midrule
-Frame read-out, fixed rules (this paper) & \textbf{37/37} \\
+Ordered frame read-out (kept as \code{ask\_ordered}) & 37/37 \\
+Bag read-out, shipped (Section~\ref{sec:query}) & \textbf{35/37}, 2 abstained \\
 \bottomrule
 \end{tabular}
 \end{center}

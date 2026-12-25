@@ -32,14 +32,15 @@ the rungs of its decoder, fitted by gradient descent on the cross-entropy of a
 held-out tenth of the corpus --- is five floats in the header of the file. It is
 trained by one streaming pass over a text file, which writes one model file; it is
 queried through a fixed, generic procedure that knows nothing about the question
-being asked. Its parts are old
-ideas assembled in one place: a compact trie dictionary, Kneser--Ney
+being asked: the question's words are a bag, the frame is the bag minus a hole,
+and the answer is the word the model's own sentence puts next to it. Its parts are
+old ideas assembled in one place: a compact trie dictionary, Kneser--Ney
 smoothing~\cite{kn95,chen98}, an inverted index of sentences, a content-addressed
 memory of contexts\footnote{We call the 64-bit address of a context a \emph{bond}.
 It is a hash in the ordinary sense: the XOR of the words' rotated marks with an
-order salt. We write ``bond'' throughout because the paper uses the word as a term
-of art for the rolling, nested context address.}, sparse-distributed-memory and
-vector-symbolic ideas about addressing by content~\cite{kanerva93,plate95,vsa},
+order salt. We write \emph{bond} throughout because the paper uses the word as a
+term of art for the rolling, nested context address.}, sparse-distributed-memory
+and vector-symbolic ideas about addressing by content~\cite{kanerva93,plate95,vsa},
 the data structure of a B-tree, and a reading of the counts in a Hilbert
 space~\cite{vrg}. None of these is new. What we have not seen combined before is
 the particular set of constraints below, and the measurements that come with it:
@@ -47,7 +48,7 @@ a single file whose every random access is a page, a decoder that survives on a
 bounded page cache, and a query procedure whose read-out is an act of matching
 against the model's own sentences rather than a template filled in by code.
 
-\paragraph{What is claimed.} Four things, each with a number attached in
+\paragraph{What is claimed.} Five things, each with a number attached in
 Section~\ref{sec:results}.
 
 \begin{enumerate}
@@ -60,41 +61,71 @@ Wikipedia is 184.7\,MB for 13.7 million tokens.
 with 68 entries per leaf and 341 children per node, so a lookup is at most three
 page reads at five and a half million keys. The Kneser--Ney ladder costs 14.8 page
 reads per predicted word on a cold pager cache (median 13, maximum 40 over 400
-sampled positions); one question costs 51.7 page reads on average and at most 158
+sampled positions); one question costs 72.5 page reads on average and at most 192
 over 37 questions. These are the only costs we report for I/O, because they are
 the only ones that do not depend on the device underneath.
-\item \emph{A generic read-out.} A question is answered by treating one of its
-tokens as a hole, matching the rest as a frame against the model's sentences, and
-summing the words found in the hole. No question words occur in the training file,
-which is plain text; no question template occurs in the code. On 37 capital
-questions, with a corpus of lead paragraphs, the read-out answers 37/37 and
-abstains on 4 of 4 controls that have no statement in the corpus.
+\item \emph{A generic, order-free read-out.} A question is a bag; a hole is
+removed to form a frame; the most specific frame a sentence of the corpus can
+confirm is read, and the answer is the content word the sentence places beside it.
+No question word occurs in the training file, which is plain text; no question
+template occurs in the code; the only word list is the five copulas (and an
+optional preposition list that is switched off). On 37 capital questions, with a
+corpus of lead paragraphs, the read-out answers 35 of 37 exactly, abstains on 2
+and gets 0 wrong; four fixed permutations of every question change no answer (0
+of 148); the same 37 in eight phrasings score 238 exact, 40 abstained and 18 wrong
+of 296; and three relations never used to choose the rule --- currency, official
+language, largest city --- give 3, 3 and 9 exact of 37. An earlier ordered
+read-out, which read a frame as an ordered subsequence, answered 37 of 37 in the
+corpus's phrasing and is kept as \code{ask\_ordered} for comparison; it is not
+order-free.
+\item \emph{Perplexity below 100, with its price stated.} At a 20\,000-word
+vocabulary the ladder scores 194.8; at a 33\,000-word vocabulary it scores 248.8,
+against 248.7 for the published modified Kneser--Ney 5-gram on the same
+benchmark~\cite{chiu20}, so the ladder is a faithful count model and not a sharper
+one. Below 100 is reached by an 8\,000-word output vocabulary, which leaves
+13.40\% of validation tokens unknown and gives a base 110.7, and by a decoder's
+\emph{reader} --- a causal n-gram memory of the stream just read, nothing written
+to the file --- which moves the same file from 110.75 to 83.24 on validation while
+keeping 634.4\,MB of state in RAM. The reader is an online measure of a decoder,
+not a property of the file. On the corpus lever, 4.0 million tokens of
+WikiText-103 give 167.0 at $V=20\,000$ where 2.05 million give 194.8.
 \item \emph{What does not work, reported.} A fifth question outside the corpus's
-frame family is answered wrongly with confidence 1.00. The ladder decoder alone,
-given a corpus augmented with question lines, answers 29 of 29 question frames
-present in its training text and 0 of 8 held-out ones. A Hilbert-space decoding of
-the same counts --- the ``quantum'' reading one is tempted by --- is worse than the
-table by two orders of magnitude. And per-token energy is not on our side: the
-published counter-case says that streaming a model from storage is worse, per
-token, than keeping it in memory~\cite{kyung}. Section~\ref{sec:why} states that
-opposition in full.
+frame family, \emph{Who is the king of Norway?}, is answered wrongly with
+confidence 1.00 (\emph{viii}). The ladder decoder alone, given a corpus augmented
+with question lines, answers 29 of 29 question frames present in its training text
+and 0 of 8 held-out ones. Three levers tried against the read-out's coverage
+failed: soft function words take the eight phrasings from 238 exact to 136, a soft
+preposition takes mean page reads from 47.5 to 5\,829.7, and a two-word answer
+slot buys no coverage. A Hilbert-space decoding of the same counts --- the
+\emph{quantum} reading one is tempted by --- is worse than the table by two orders
+of magnitude. And per-token energy is not on our side: the published counter-case
+says that streaming a model from storage is worse, per token, than keeping it in
+memory~\cite{kyung}. Section~\ref{sec:why} states that opposition in full.
 \end{enumerate}
 
 We make no claim of state of the art in perplexity: the same benchmark's neural
-baselines sit far below 194.8~\cite{wt2}. We make no claim to be first at any of
-the components; the ledger in Appendix~\ref{app:ledger} records where each came
-from. The claim we are willing to defend is narrower and, we think, more useful:
-that the whole of a language model's storage and query path can be put in one
-file, that its cost can be counted in pages, and that a genuinely generic
-read-out on plain text is possible with nothing but a dictionary, its associations
-and one B-tree.
+baselines sit far below 194.8~\cite{wt2} --- an AWD-LSTM reaches 68.6 against a
+modified Kneser--Ney 5-gram's 248.7 in the same table~\cite{chiu20}. The claim
+about the CPU is a claim about where the arithmetic happens, not about how little
+of it there is: no neural baseline was run on a CPU here, and at inference a
+transformer pays a matrix multiply per token while this model pays page reads plus
+its reader's tallies. We make no claim to be first at any of the components; the
+ledger in Appendix~\ref{app:ledger} records where each came from. The claim we are
+willing to defend is narrower and, we think, more useful: that the whole of a
+language model's storage and query path can be put in one file, that its cost can
+be counted in pages, that a genuinely generic read-out on plain text is possible
+with nothing but a dictionary, its associations and one B-tree, and that the whole
+of training and inference can fit on two CPU cores.
 
 \paragraph{Form of the paper.} The structure follows Vaswani et
 al.~\cite{vaswani} section for section: Introduction, Background, Model
-Architecture, Why a B-tree, Training, Results, Conclusion. The title follows the
-meme that Alyakin counted~\cite{meme}; the pun is the point. In a transformer
-paper the phrase means ``only the mechanism matters''; here the drive is not a
-cache placed behind an architecture that lives in memory, it is where the model
-lives. Section~\ref{sec:why} explains why we nevertheless chose a B-tree and a
+Architecture, Why a B-tree, Training, Results, Conclusion. The title has two
+clauses and both are meant to be load-bearing. The first follows the meme that
+Alyakin counted~\cite{meme}: in a transformer paper only the mechanism matters;
+here the drive is not a cache placed behind an architecture that lives in memory,
+it is where the model lives. The second says where the arithmetic happens: a
+single pass over plain text on two CPU cores writes the file in 16.4\,s, and every
+later query is index lookups and tallies on the same two cores. Neither clause is
+a claim of quality; Section~\ref{sec:why} explains why we chose a B-tree and a
 rotating disk's economics as the setting, and what would count as evidence against
-the choice.
+the choice, and Section~\ref{sec:conclusion} says what would change our mind.
