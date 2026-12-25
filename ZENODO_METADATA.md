@@ -30,7 +30,7 @@ B-trees; data structures; memory hierarchy; model compression; open source softw
 
 **Keywords (specific, 10)**  
 Lexicon; bond table; bag read-out; decoder reader; Kneser--Ney ladder; WikiText-2; Simple Wikipedia;
-page reads; word-level perplexity; hard-drive-resident model; Tico Internet
+page reads; word-level perplexity; hard-drive-resident model
 
 **Description**
 
